@@ -1,0 +1,65 @@
+controller:
+  type: daemonset
+alloy:
+  enableReporting: false
+  extraEnv:
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+        namespaces {
+          names = ["free5gc", "ran", "nwdaf", "oai5gc", "ran-oai", "nwdaf-oai"]
+        }
+        selectors {
+          role = "pod"
+          field = "spec.nodeName=" + sys.env("NODE_NAME")
+        }
+      }
+      discovery.relabel "logs" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label = "app"
+        }
+        // Explicit per-core grouping label, independent of the raw namespace
+        // name. Two namespaces make up each 5G core (NF namespace + its RAN
+        // namespace); a single plain-token label lets Grafana/LogQL select a
+        // core without building a multi-namespace regex alternation by hand.
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          regex = "free5gc|ran"
+          target_label = "core"
+          replacement = "free5gc"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          regex = "oai5gc|ran-oai"
+          target_label = "core"
+          replacement = "oai"
+        }
+      }
+      loki.source.kubernetes "pods" {
+        targets = discovery.relabel.logs.output
+        forward_to = [loki.write.local.receiver]
+      }
+      loki.write "local" {
+        endpoint {
+          url = "http://loki-gateway.observability.svc.cluster.local/loki/api/v1/push"
+        }
+      }

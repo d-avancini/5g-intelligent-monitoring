@@ -1,0 +1,441 @@
+diff --git a/go.mod b/go.mod
+index ed4db624fb609502cc46c5bfab8a6d275f9c9a92..4377b99d63773859ab7cbe74d2d625da4c533d28 100644
+--- a/go.mod
++++ b/go.mod
+@@ -5,6 +5,7 @@ go 1.26.2
+ require (
+ 	github.com/asaskevich/govalidator v0.0.0-20210307081110-f21760c49a8d
+ 	github.com/free5gc/openapi v1.2.4
++	github.com/free5gc/otelbootstrap v0.0.0
+ 	github.com/free5gc/util v1.3.2
+ 	github.com/gin-gonic/gin v1.10.0
+ 	github.com/google/uuid v1.6.0
+@@ -22,6 +23,7 @@ require (
+ 	github.com/beorn7/perks v1.0.1 // indirect
+ 	github.com/bytedance/sonic v1.11.6 // indirect
+ 	github.com/bytedance/sonic/loader v0.1.1 // indirect
++	github.com/cenkalti/backoff/v4 v4.2.1 // indirect
+ 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+ 	github.com/cloudwego/base64x v0.1.4 // indirect
+ 	github.com/cloudwego/iasm v0.2.0 // indirect
+@@ -40,6 +42,8 @@ require (
+ 	github.com/go-playground/validator/v10 v10.20.0 // indirect
+ 	github.com/goccy/go-json v0.10.2 // indirect
+ 	github.com/golang-jwt/jwt/v5 v5.2.2 // indirect
++	github.com/golang/protobuf v1.5.3 // indirect
++	github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0 // indirect
+ 	github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 // indirect
+ 	github.com/json-iterator/go v1.1.12 // indirect
+ 	github.com/klauspost/compress v1.17.11 // indirect
+@@ -60,17 +64,27 @@ require (
+ 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
+ 	github.com/ugorji/go/codec v1.2.12 // indirect
+ 	github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 // indirect
++	go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0 // indirect
+ 	go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0 // indirect
+ 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0 // indirect
+ 	go.opentelemetry.io/otel v1.24.0 // indirect
++	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0 // indirect
++	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0 // indirect
+ 	go.opentelemetry.io/otel/metric v1.24.0 // indirect
++	go.opentelemetry.io/otel/sdk v1.24.0 // indirect
+ 	go.opentelemetry.io/otel/trace v1.24.0 // indirect
++	go.opentelemetry.io/proto/otlp v1.1.0 // indirect
+ 	golang.org/x/arch v0.8.0 // indirect
+ 	golang.org/x/crypto v0.45.0 // indirect
+ 	golang.org/x/net v0.47.0 // indirect
+ 	golang.org/x/oauth2 v0.27.0 // indirect
+ 	golang.org/x/sys v0.38.0 // indirect
+ 	golang.org/x/text v0.31.0 // indirect
++	google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917 // indirect
++	google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917 // indirect
++	google.golang.org/grpc v1.61.1 // indirect
+ 	google.golang.org/protobuf v1.36.1 // indirect
+ 	gopkg.in/yaml.v3 v3.0.1 // indirect
+ )
++
++replace github.com/free5gc/otelbootstrap => ../otelbootstrap
+diff --git a/go.sum b/go.sum
+index 4b6448e939218da25413a7bc649aef58e226fcff..f3e4857300db905740ab048c0128d53eaebb9d38 100644
+--- a/go.sum
++++ b/go.sum
+@@ -6,6 +6,8 @@ github.com/bytedance/sonic v1.11.6 h1:oUp34TzMlL+OY1OUWxHqsdkgC/Zfc85zGqw9siXjrc
+ github.com/bytedance/sonic v1.11.6/go.mod h1:LysEHSvpvDySVdC2f87zGWf6CIKJcAvqab1ZaiQtds4=
+ github.com/bytedance/sonic/loader v0.1.1 h1:c+e5Pt1k/cy5wMveRDyk2X4B9hF4g7an8N3zCYjJFNM=
+ github.com/bytedance/sonic/loader v0.1.1/go.mod h1:ncP89zfokxS5LZrJxl5z0UJcsk4M4yY2JpfqGeCtNLU=
++github.com/cenkalti/backoff/v4 v4.2.1 h1:y4OZtCnogmCPw98Zjyt5a6+QwPLGkiQsYW5oUqylYbM=
++github.com/cenkalti/backoff/v4 v4.2.1/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
+ github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
+ github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
+ github.com/cloudwego/base64x v0.1.4 h1:jwCgWpFanWmN8xoIUHa2rtzmkd5J2plF/dnLS6Xd/0Y=
+@@ -52,11 +54,17 @@ github.com/goccy/go-json v0.10.2 h1:CrxCmQqYDkv1z7lO7Wbh2HN93uovUHgrECaO5ZrCXAU=
+ github.com/goccy/go-json v0.10.2/go.mod h1:6MelG93GURQebXPDq3khkgXZkazVtN9CRI+MGFi0w8I=
+ github.com/golang-jwt/jwt/v5 v5.2.2 h1:Rl4B7itRWVtYIHFrSNd7vhTiz9UpLdi6gZhZ3wEeDy8=
+ github.com/golang-jwt/jwt/v5 v5.2.2/go.mod h1:pqrtFR0X4osieyHYxtmOUWsAWrfe1Q5UVIyoH402zdk=
++github.com/golang/protobuf v1.5.0/go.mod h1:FsONVRAS9T7sI+LIUmWTfcYkHO4aIWwzhcaSAoJOfIk=
++github.com/golang/protobuf v1.5.3 h1:KhyjKVUg7Usr/dYsdSqoFveMYd5ko72D+zANwlG1mmg=
++github.com/golang/protobuf v1.5.3/go.mod h1:XVQd3VNwM+JqD3oG2Ue2ip4fOMUkwXdXDdiuN0vRsmY=
++github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+ github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
+ github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+ github.com/google/gofuzz v1.0.0/go.mod h1:dBl0BpW6vV/+mYPU4Po3pmUjxk6FQPldtuIdl/M65Eg=
+ github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
+ github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0 h1:Wqo399gCIufwto+VfwCSvsnfGpF/w5E9CNxSwbpD6No=
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0/go.mod h1:qmOFXW2epJhM0qSnUUYpldc7gVz2KMQwJ/QYCDIa7XU=
+ github.com/h2non/gock v1.2.0 h1:K6ol8rfrRkUOefooBC8elXoaNGYkpp7y2qcxGG6BzUE=
+ github.com/h2non/gock v1.2.0/go.mod h1:tNhoxHYW2W42cYkYb1WqzdbYIieALC99kpYr7rH/BQk=
+ github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 h1:2VTzZjLZBgl62/EtslCrtky5vbi9dd7HrQPQIx6wqiw=
+@@ -133,16 +141,28 @@ github.com/urfave/cli/v2 v2.27.7 h1:bH59vdhbjLv3LAvIu6gd0usJHgoTTPhCFib8qqOwXYU=
+ github.com/urfave/cli/v2 v2.27.7/go.mod h1:CyNAG/xg+iAOg0N4MPGZqVmv2rCoP267496AOXUZjA4=
+ github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 h1:gEOO8jv9F4OT7lGCjxCBTO/36wtF6j2nSip77qHd4x4=
+ github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1/go.mod h1:Ohn+xnUBiLI6FVj/9LpzZWtj1/D6lUovWYBkxHVV3aM=
++go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0 h1:1f31+6grJmV3X4lxcEvUy13i5/kfDw1nJZwhd8mA4tg=
++go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0/go.mod h1:1P/02zM3OwkX9uki+Wmxw3a5GVb6KUXRsa7m7bOC9Fg=
+ go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0 h1:RtcvQ4iw3w9NBB5yRwgA4sSa82rfId7n4atVpvKx3bY=
+ go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0/go.mod h1:f/PbKbRd4cdUICWell6DmzvVJ7QrmBgFrRHjXmAXbK4=
+ go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0 h1:jq9TW8u3so/bN+JPT166wjOI6/vQPF6Xe7nMNIltagk=
+ go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0/go.mod h1:p8pYQP+m5XfbZm9fxtSKAbM6oIllS7s2AfxrChvc7iw=
++go.opentelemetry.io/contrib/propagators/b3 v1.24.0 h1:n4xwCdTx3pZqZs2CjS/CUZAs03y3dZcGhC/FepKtEUY=
++go.opentelemetry.io/contrib/propagators/b3 v1.24.0/go.mod h1:k5wRxKRU2uXx2F8uNJ4TaonuEO/V7/5xoz7kdsDACT8=
+ go.opentelemetry.io/otel v1.24.0 h1:0LAOdjNmQeSTzGBzduGe/rU4tZhMwL5rWgtp9Ku5Jfo=
+ go.opentelemetry.io/otel v1.24.0/go.mod h1:W7b9Ozg4nkF5tWI5zsXkaKKDjdVjpD4oAt9Qi/MArHo=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0 h1:t6wl9SPayj+c7lEIFgm4ooDBZVb01IhLB4InpomhRw8=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0/go.mod h1:iSDOcsnSA5INXzZtwaBPrKp/lWu/V14Dd+llD0oI2EA=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0 h1:Xw8U6u2f8DK2XAkGRFV7BBLENgnTGX9i4rQRxJf+/vs=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0/go.mod h1:6KW1Fm6R/s6Z3PGXwSJN2K4eT6wQB3vXX6CVnYX9NmM=
+ go.opentelemetry.io/otel/metric v1.24.0 h1:6EhoGWWK28x1fbpA4tYTOWBkPefTDQnb8WSGXlc88kI=
+ go.opentelemetry.io/otel/metric v1.24.0/go.mod h1:VYhLe1rFfxuTXLgj4CBiyz+9WYBA8pNGJgDcSFRKBco=
++go.opentelemetry.io/otel/sdk v1.24.0 h1:YMPPDNymmQN3ZgczicBY3B6sf9n62Dlj9pWD3ucgoDw=
++go.opentelemetry.io/otel/sdk v1.24.0/go.mod h1:KVrIYw6tEubO9E96HQpcmpTKDVn9gdv35HoYiQWGDFg=
+ go.opentelemetry.io/otel/trace v1.24.0 h1:CsKnnL4dUAr/0llH9FKuc698G04IrpWV0MQA/Y1YELI=
+ go.opentelemetry.io/otel/trace v1.24.0/go.mod h1:HPc3Xr/cOApsBI154IU0OI0HJexz+aw5uPdbs3UCjNU=
++go.opentelemetry.io/proto/otlp v1.1.0 h1:2Di21piLrCqJ3U3eXGCTPHE9R8Nh+0uglSnOyxikMeI=
++go.opentelemetry.io/proto/otlp v1.1.0/go.mod h1:GpBHCBWiqvVLDqmHZsoMM3C5ySeKTC7ej/RNTae6MdY=
+ go.uber.org/mock v0.4.0 h1:VcM4ZOtdbR4f6VXfiOpwpVJDL6lCReaZ6mw31wqh7KU=
+ go.uber.org/mock v0.4.0/go.mod h1:a6FSlNadKUHUa9IP5Vyt1zh4fC7uAwxMutEAscFbkZc=
+ golang.org/x/arch v0.0.0-20210923205945-b76863e36670/go.mod h1:5om86z9Hs0C8fWVUuoMHwpExlXzs5Tkyp9hOrfG7pp8=
+@@ -161,6 +181,17 @@ golang.org/x/sys v0.38.0 h1:3yZWxaJjBmCWXqhN1qh02AkOnCQ1poK6oF+a7xWL6Gc=
+ golang.org/x/sys v0.38.0/go.mod h1:OgkHotnGiDImocRcuBABYBEXf8A9a87e/uXjp9XT3ks=
+ golang.org/x/text v0.31.0 h1:aC8ghyu4JhP8VojJ2lEHBnochRno1sgL6nEi9WGFGMM=
+ golang.org/x/text v0.31.0/go.mod h1:tKRAlv61yKIjGGHX/4tP1LTbc13YSec1pxVEWXzfoeM=
++golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
++google.golang.org/genproto v0.0.0-20231212172506-995d672761c0 h1:YJ5pD9rF8o9Qtta0Cmy9rdBwkSjrTCT6XTiUQVOtIos=
++google.golang.org/genproto v0.0.0-20231212172506-995d672761c0/go.mod h1:l/k7rMz0vFTBPy+tFSGvXEd3z+BcoG1k7EHbqm+YBsY=
++google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917 h1:rcS6EyEaoCO52hQDupoSfrxI3R6C2Tq741is7X8OvnM=
++google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917/go.mod h1:CmlNWB9lSezaYELKS5Ym1r44VrrbPUa7JTvw+6MbpJ0=
++google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917 h1:6G8oQ016D88m1xAKljMlBOOGWDZkes4kMhgGFlf8WcQ=
++google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917/go.mod h1:xtjpI3tXFPP051KaWnhvxkiubL/6dJ18vLVf7q2pTOU=
++google.golang.org/grpc v1.61.1 h1:kLAiWrZs7YeDM6MumDe7m3y4aM6wacLzM1Y/wiLP9XY=
++google.golang.org/grpc v1.61.1/go.mod h1:VUbo7IFqmF1QtCAstipjG0GIoq49KvMe9+h1jFLBNJs=
++google.golang.org/protobuf v1.26.0-rc.1/go.mod h1:jlhhOSvTdKEhbULTjvd4ARK9grFBp09yW+WbY/TyQbw=
++google.golang.org/protobuf v1.26.0/go.mod h1:9q0QmTI4eRPtz6boOQmLYwt+qCgq0jsYwAQnmE0givc=
+ google.golang.org/protobuf v1.36.1 h1:yBPeRvTftaleIgM3PZ/WBIZ7XM/eEYAaEyCwvyjq/gk=
+ google.golang.org/protobuf v1.36.1/go.mod h1:9fA7Ob0pmnwhb644+1+CVWFRbNajQ6iRojtC/QF5bRE=
+ gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
+diff --git a/internal/sbi/consumer/consumer.go b/internal/sbi/consumer/consumer.go
+index 2e72bc4abb55ce533f43569fb6224411ba6d53de..ef44b952cefb6a429da9338a28a3164e741968ed 100644
+--- a/internal/sbi/consumer/consumer.go
++++ b/internal/sbi/consumer/consumer.go
+@@ -6,6 +6,7 @@ import (
+ 	Nudm_SubscriberDataManagement "github.com/free5gc/openapi/udm/SubscriberDataManagement"
+ 	Nudm_UEContextManagement "github.com/free5gc/openapi/udm/UEContextManagement"
+ 	Nudr_DataRepository "github.com/free5gc/openapi/udr/DataRepository"
++	"github.com/free5gc/otelbootstrap"
+ 	"github.com/free5gc/udm/pkg/app"
+ )
+ 
+@@ -45,3 +46,14 @@ func NewConsumer(udm ConsumerUdm) (*Consumer, error) {
+ 	}
+ 	return c, nil
+ }
++
++// Telemetry returns the tracing bootstrap of the owning NF, or nil when the NF
++// (e.g. a test double) does not provide one.
++func (c *Consumer) Telemetry() *otelbootstrap.Telemetry {
++	if p, ok := c.ConsumerUdm.(interface {
++		Telemetry() *otelbootstrap.Telemetry
++	}); ok {
++		return p.Telemetry()
++	}
++	return nil
++}
+diff --git a/internal/sbi/consumer/udr_service.go b/internal/sbi/consumer/udr_service.go
+index 656bcefe23c51123784a51af8c85c2c4597ce297..8b49b58fb4b09f03425d69c60a679a2f71420a0b 100644
+--- a/internal/sbi/consumer/udr_service.go
++++ b/internal/sbi/consumer/udr_service.go
+@@ -42,6 +42,13 @@ func (s *nudrService) CreateUDMClientToUDR(id string) (*Nudr_DataRepository.APIC
+ 	cfg := Nudr_DataRepository.NewConfiguration()
+ 	cfg.SetBasePath(uri)
+ 	cfg.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			cfg.SetHTTPClient(hc)
++		}
++	}
+ 	client = Nudr_DataRepository.NewAPIClient(cfg)
+ 
+ 	s.nfDRMu.RUnlock()
+diff --git a/internal/sbi/processor/generate_auth_data.go b/internal/sbi/processor/generate_auth_data.go
+index 29d0098d44ad5e21089ec6fcc021daa2d0a2db0b..e91452d62f5ae94c1e06c54edb0bca33b98b52a8 100644
+--- a/internal/sbi/processor/generate_auth_data.go
++++ b/internal/sbi/processor/generate_auth_data.go
+@@ -4,6 +4,7 @@ import (
+ 	cryptoRand "crypto/rand"
+ 	"encoding/hex"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
+ 	"math/big"
+ 	"math/rand"
+ 	"net/http"
+@@ -70,6 +71,7 @@ func (p *Processor) ConfirmAuthDataProcedure(c *gin.Context,
+ 	supi string,
+ ) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -113,6 +115,7 @@ func (p *Processor) GenerateAuthDataProcedure(
+ 	supiOrSuci string,
+ ) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+diff --git a/internal/sbi/processor/subscriber_data_management.go b/internal/sbi/processor/subscriber_data_management.go
+index 7fc7acce4d9fb36412bb2620d2f70fd58e08079b..b1bf2597670cee3061f7a2a89de1fbbcb21ab637 100644
+--- a/internal/sbi/processor/subscriber_data_management.go
++++ b/internal/sbi/processor/subscriber_data_management.go
+@@ -2,6 +2,7 @@ package processor
+ 
+ import (
+ 	"encoding/json"
++	"github.com/free5gc/otelbootstrap"
+ 	"net/http"
+ 	"strconv"
+ 
+@@ -19,6 +20,7 @@ import (
+ 
+ func (p *Processor) GetAmDataProcedure(c *gin.Context, supi string, plmnID string, supportedFeatures string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -65,6 +67,7 @@ func (p *Processor) GetAmDataProcedure(c *gin.Context, supi string, plmnID strin
+ 
+ func (p *Processor) GetIdTranslationResultProcedure(c *gin.Context, gpsi string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -121,6 +124,7 @@ func (p *Processor) GetSupiProcedure(c *gin.Context,
+ 	supportedFeatures string,
+ ) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -340,6 +344,7 @@ func (p *Processor) GetSupiProcedure(c *gin.Context,
+ 
+ func (p *Processor) GetSharedDataProcedure(c *gin.Context, sharedDataIds []string, supportedFeatures string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -388,6 +393,7 @@ func (p *Processor) GetSmDataProcedure(
+ 	supportedFeatures string,
+ ) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -476,6 +482,7 @@ func (p *Processor) GetSmDataProcedure(
+ 
+ func (p *Processor) GetNssaiProcedure(c *gin.Context, supi string, plmnID string, supportedFeatures string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -522,6 +529,7 @@ func (p *Processor) GetNssaiProcedure(c *gin.Context, supi string, plmnID string
+ 
+ func (p *Processor) GetSmfSelectDataProcedure(c *gin.Context, supi string, plmnID string, supportedFeatures string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -591,6 +599,7 @@ func (p *Processor) SubscribeToSharedDataProcedure(c *gin.Context, sdmSubscripti
+ 	}
+ 
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDM_SDM, models.NrfNfManagementNfType_UDM)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -628,6 +637,7 @@ func (p *Processor) SubscribeToSharedDataProcedure(c *gin.Context, sdmSubscripti
+ 
+ func (p *Processor) SubscribeProcedure(c *gin.Context, sdmSubscription *models.SdmSubscription, supi string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -670,6 +680,7 @@ func (p *Processor) SubscribeProcedure(c *gin.Context, sdmSubscription *models.S
+ 
+ func (p *Processor) UnsubscribeForSharedDataProcedure(c *gin.Context, subscriptionID string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDM_SDM, models.NrfNfManagementNfType_UDM)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -701,6 +712,7 @@ func (p *Processor) UnsubscribeForSharedDataProcedure(c *gin.Context, subscripti
+ 
+ func (p *Processor) UnsubscribeProcedure(c *gin.Context, supi string, subscriptionID string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -741,6 +753,7 @@ func (p *Processor) ModifyProcedure(c *gin.Context,
+ 	subscriptionID string,
+ ) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -788,6 +801,7 @@ func (p *Processor) ModifyForSharedDataProcedure(c *gin.Context,
+ 	subscriptionID string,
+ ) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -830,6 +844,7 @@ func (p *Processor) ModifyForSharedDataProcedure(c *gin.Context,
+ 
+ func (p *Processor) GetTraceDataProcedure(c *gin.Context, supi string, plmnID string) {
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+@@ -895,6 +910,7 @@ func (p *Processor) GetUeContextInSmfDataProcedure(c *gin.Context, supi string,
+ 	p.Context().CreateUeContextInSmfDataforUe(supi, body)
+ 
+ 	ctx, pd, err := p.Context().GetTokenCtx(models.ServiceName_NUDR_DR, models.NrfNfManagementNfType_UDR)
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 	if err != nil {
+ 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+ 		c.JSON(int(pd.Status), pd)
+diff --git a/internal/sbi/server.go b/internal/sbi/server.go
+index 5eb13f5228d0650ddf544a9134993a7c7fe6f8d5..06708a73b804dce461108d939c2e36054589acdc 100644
+--- a/internal/sbi/server.go
++++ b/internal/sbi/server.go
+@@ -3,6 +3,7 @@ package sbi
+ import (
+ 	"context"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
+ 	"log"
+ 	"net/http"
+ 	"runtime/debug"
+@@ -26,6 +27,7 @@ import (
+ 
+ type ServerUdm interface {
+ 	app.App
++	Telemetry() *otelbootstrap.Telemetry
+ 
+ 	Consumer() *consumer.Consumer
+ 	Processor() *processor.Processor
+@@ -140,6 +142,9 @@ func (s *Server) shutdownHttpServer() {
+ 
+ func newRouter(s *Server) *gin.Engine {
+ 	router := logger_util.NewGinWithLogrus(logger.GinLog)
++	if t := s.Telemetry(); t != nil {
++		router.Use(t.GinMiddleware())
++	}
+ 	router.Use(metrics.InboundMetrics())
+ 	router.GET("/", s.HandleIndex)
+ 
+diff --git a/pkg/service/init.go b/pkg/service/init.go
+index 27c1914d16b10983b181acae48a48923bc20d308..399e3ff6801b033ae5ae595ceb37cdb15f493346 100644
+--- a/pkg/service/init.go
++++ b/pkg/service/init.go
+@@ -2,10 +2,12 @@ package service
+ 
+ import (
+ 	"context"
++	"github.com/free5gc/otelbootstrap"
+ 	"io"
+ 	"os"
+ 	"runtime/debug"
+ 	"sync"
++	"time"
+ 
+ 	"github.com/prometheus/client_golang/prometheus"
+ 	"github.com/sirupsen/logrus"
+@@ -26,8 +28,9 @@ import (
+ var _ app.App = &UdmApp{}
+ 
+ type UdmApp struct {
+-	udmCtx *udm_context.UDMContext
+-	cfg    *factory.Config
++	udmCtx    *udm_context.UDMContext
++	cfg       *factory.Config
++	telemetry *otelbootstrap.Telemetry
+ 
+ 	ctx           context.Context
+ 	cancel        context.CancelFunc
+@@ -47,6 +50,13 @@ func NewApp(ctx context.Context, cfg *factory.Config, tlsKeyLogPath string) (*Ud
+ 	udm.SetLogEnable(cfg.GetLogEnable())
+ 	udm.SetLogLevel(cfg.GetLogLevel())
+ 	udm.SetReportCaller(cfg.GetLogReportCaller())
++
++	telemetry, telErr := otelbootstrap.New(ctx, "free5gc-udm")
++	if telErr != nil {
++		logger.InitLog.Warnf("OpenTelemetry tracing disabled: %v", telErr)
++	} else {
++		udm.telemetry = telemetry
++	}
+ 	udm_context.Init()
+ 
+ 	consumer, err := consumer.NewConsumer(udm)
+@@ -188,6 +198,7 @@ func (a *UdmApp) Terminate() {
+ 
+ func (a *UdmApp) terminateProcedure() {
+ 	logger.MainLog.Infof("Terminating UDM...")
++	defer a.shutdownTelemetry()
+ 	a.CallServerStop()
+ 
+ 	// deregister with NRF
+@@ -236,3 +247,19 @@ func (a *UdmApp) Consumer() *consumer.Consumer {
+ func (a *UdmApp) Processor() *processor.Processor {
+ 	return a.processor
+ }
++
++// Telemetry returns the tracing bootstrap of this NF (nil when disabled).
++func (a *UdmApp) Telemetry() *otelbootstrap.Telemetry {
++	return a.telemetry
++}
++
++func (a *UdmApp) shutdownTelemetry() {
++	if a.telemetry == nil {
++		return
++	}
++	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
++	defer cancel()
++	if err := a.telemetry.Shutdown(ctx); err != nil {
++		logger.MainLog.Warnf("OpenTelemetry shutdown: %v", err)
++	}
++}

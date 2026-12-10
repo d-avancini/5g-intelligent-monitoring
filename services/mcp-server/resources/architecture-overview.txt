@@ -1,0 +1,14 @@
+# 5G laboratory: overview of the observed architecture
+
+Versioned sources: `docs/architecture.md`, `docs/analytics-service.md`, `docs/mcp-server.md`, `docs/traffic-steering.md`.
+
+- Two **isolated** 5G cores in the same k3s cluster, same PLMN 208/93:
+  - **free5GC** v4.2.3 (namespace `free5gc`) with UERANSIM in `ran` (1 gNB, 3 UEs). Declared NFs: amf, ausf, chf, nrf, nssf, pcf, smf, udm, udr, upf, webui. Slice 1/010203 reaches the central UPF through an intermediate UPF and can be steered to the edge UPFs; slice 1/112233 uses the central UPF directly.
+  - **OAI CN5G** v2.2.1 (namespace `oai5gc`) with UERANSIM in `ran-oai` (1 gNB, 1 UE). Declared NFs: amf, ausf, nrf, smf, udm, udr, upf.
+- One **NWDAF pipeline per core** (`nwdaf` for free5GC, `nwdaf-oai` for OAI): five analytics each, exported to Prometheus with the label `core`.
+- Shared observability (namespace `observability`): Prometheus (metrics and NWDAF analytics), Loki through Alloy (logs), Tempo through alloy-traces (OpenTelemetry traces). The signals of the two cores are separated by the `core` label or attribute and never merged.
+- **analytics-service** is the single semantic layer: it queries Prometheus, Loki and Tempo with parameterised internal queries and returns NF state, KPIs, grouped log events, procedures, traces, NWDAF analytics, anomalies, persistent incidents and operational guidance.
+- **mcp-server** (this server) exposes analytics-service as **read-only** MCP tools: it queries only analytics-service, never the backends or Kubernetes directly. With the steering profile it also exposes the tools of steering-controller: four read tools and two action tools that start or stop a traffic steering control of free5GC slice 1/010203. The action tools require an authorization issued by the agent code from an explicit user request; the model can neither create nor read it.
+- **llm-agent** answers natural-language questions by invoking these tools. Traffic steering is the only network action it can request; it never restarts NFs or changes the cluster.
+
+free5GC metrics are native (the NFs expose `/metrics`; nrf, upf and webui do not). OAI metrics are derived only (kube-state-metrics, OpenTelemetry spans, UPF traffic exporter), with a declared `origin`.

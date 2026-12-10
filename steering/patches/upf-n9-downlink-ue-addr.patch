@@ -1,0 +1,102 @@
+diff --git a/internal/forwarder/gtp5g.go b/internal/forwarder/gtp5g.go
+index c4ba97e..def0c73 100644
+--- a/internal/forwarder/gtp5g.go
++++ b/internal/forwarder/gtp5g.go
+@@ -338,6 +338,8 @@ func (g *Gtp5g) newPdi(i *ie.IE) (nl.AttrList, error) {
+ 
+ 	var srcIf uint8
+ 	var sdfIEs []*ie.IE
++	var hasFTEID bool
++	var ueAddrAttr *nl.Attr
+ 	for _, x := range ies {
+ 		switch x.Type {
+ 		case ie.SourceInterface:
+@@ -368,16 +370,17 @@ func (g *Gtp5g) newPdi(i *ie.IE) (nl.AttrList, error) {
+ 					},
+ 				},
+ 			})
++			hasFTEID = true
+ 		case ie.NetworkInstance:
+ 		case ie.UEIPAddress:
+ 			v, err := x.UEIPAddress()
+ 			if err != nil {
+ 				break
+ 			}
+-			attrs = append(attrs, nl.Attr{
++			ueAddrAttr = &nl.Attr{
+ 				Type:  gtp5gnl.PDI_UE_ADDR_IPV4,
+ 				Value: nl.AttrBytes(v.IPv4Address),
+-			})
++			}
+ 		case ie.SDFFilter:
+ 			// Validate SDF Filter IE payload length early (TS 29.244 Section 8.2.5)
+ 			// Minimum: 1 byte (flags) + 1 byte (spare) + at least 1 byte for content
+@@ -389,6 +392,15 @@ func (g *Gtp5g) newPdi(i *ie.IE) (nl.AttrList, error) {
+ 		}
+ 	}
+ 
++	// steering-lab compat (docs/traffic-steering.md): gtp5g < 0.9.13 matches the PDI UE address of a GTP-U PDR only
++	// against the INNER SOURCE address in UPF role, so the downlink PDR of an intermediate UPF (source interface CORE,
++	// received over N9 with an F-TEID) never matches and the I-UPF drops every downlink packet (gtp5g #138, fixed in
++	// v0.9.13). The per-session F-TEID already identifies that downlink: the UE address is omitted only there. Uplink
++	// PDRs (ACCESS) and anchor downlink PDRs (CORE without F-TEID) keep it unchanged.
++	if ueAddrAttr != nil && !(hasFTEID && srcIf == ie.SrcInterfaceCore) {
++		attrs = append(attrs, *ueAddrAttr)
++	}
++
+ 	for _, x := range sdfIEs {
+ 		v, err := g.newSdfFilter(x, srcIf)
+ 		if err != nil {
+diff --git a/internal/forwarder/steer_compat_test.go b/internal/forwarder/steer_compat_test.go
+new file mode 100644
+index 0000000..c68173b
+--- /dev/null
++++ b/internal/forwarder/steer_compat_test.go
+@@ -0,0 +1,47 @@
++package forwarder
++
++import (
++	"net"
++	"testing"
++
++	"github.com/khirono/go-nl"
++	"github.com/wmnsk/go-pfcp/ie"
++
++	"github.com/free5gc/go-gtp5gnl"
++)
++
++// steering-lab compat (docs/traffic-steering.md): the UE address is omitted only from a PDR with source interface
++// CORE that also carries an F-TEID (downlink received over N9 at an intermediate UPF).
++func hasUEAddr(attrs nl.AttrList) bool {
++	for _, a := range attrs {
++		if a.Type == gtp5gnl.PDI_UE_ADDR_IPV4 {
++			return true
++		}
++	}
++	return false
++}
++
++func TestNewPdiUEAddrCompat(t *testing.T) {
++	g := &Gtp5g{}
++	ue := ie.NewUEIPAddress(0x02, "10.66.0.1", "", 0, 0)
++	fteid := ie.NewFTEID(0x01, 0x16, net.ParseIP("10.240.0.142"), nil, 0)
++	cases := []struct {
++		name string
++		pdi  *ie.IE
++		want bool
++	}{
++		{"downlink over N9 at the I-UPF", ie.NewPDI(ie.NewSourceInterface(ie.SrcInterfaceCore), fteid, ue), false},
++		{"F-TEID before source interface", ie.NewPDI(fteid, ue, ie.NewSourceInterface(ie.SrcInterfaceCore)), false},
++		{"uplink over N3/N9", ie.NewPDI(ie.NewSourceInterface(ie.SrcInterfaceAccess), fteid, ue), true},
++		{"anchor downlink from N6", ie.NewPDI(ie.NewSourceInterface(ie.SrcInterfaceCore), ue), true},
++	}
++	for _, c := range cases {
++		attrs, err := g.newPdi(c.pdi)
++		if err != nil {
++			t.Fatalf("%s: %v", c.name, err)
++		}
++		if got := hasUEAddr(attrs); got != c.want {
++			t.Errorf("%s: UE address present=%v, want %v", c.name, got, c.want)
++		}
++	}
++}

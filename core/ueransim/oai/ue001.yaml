@@ -1,0 +1,60 @@
+# IMSI number of the UE. Matches the AuthenticationSubscription row adapted
+# in vendor/oai-cn5g-fed/.../oai_db-basic.sql (PLMN 208/93), NOT the free5GC
+# subscriber database (untouched).
+supi: "imsi-208930000000001"
+mcc: "208"
+mnc: "93"
+
+# Standard OAI CI test vector (same as the adapted DB row's encPermanentKey/
+# encOpcKey) -- not free5GC's key/OP.
+key: "fec86ba6eb707ed08905757b1bb44b8f"
+op: "C42449363BBAD02B66D16BC975D77CC1"
+opType: "OPC"
+amf: "8000"
+imei: "356938035643810"
+imeiSv: "4370816125816152"
+
+gnbSearchList:
+  - gnb-oai.ran-oai.svc.cluster.local
+
+uacAic:
+  mps: false
+  mcs: false
+
+uacAcc:
+  normalClass: 0
+  class11: false
+  class12: false
+  class13: false
+  class14: false
+  class15: false
+
+# Single PDU session on the "internet" DNN/slice configured in oai-smf/oai-upf
+sessions:
+  - type: "IPv4"
+    apn: "internet"
+    slice:
+      sst: 0x01
+      sd: 0x010203
+
+configured-nssai:
+  - sst: 0x01
+    sd: 0x010203
+
+default-nssai:
+  - sst: 1
+    sd: 1
+
+integrity:
+  IA1: true
+  IA2: true
+  IA3: true
+
+ciphering:
+  EA1: true
+  EA2: true
+  EA3: true
+
+integrityMaxRate:
+  uplink: "full"
+  downlink: "full"

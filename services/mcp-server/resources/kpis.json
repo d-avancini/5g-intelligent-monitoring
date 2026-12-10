@@ -1,0 +1,62 @@
+{
+  "version": "2026-11-13",
+  "derived_from": ["services/analytics-service/catalog.py", "services/analytics-service/metrics_analyzer.py", "docs/analytics-service.md", "docs/oai-metrics.md", "docs/analytics-coverage-gaps.md"],
+  "definitions": {
+    "NF_AVAILABILITY": {"unit": "boolean", "meaning": "1 when the NF is available, 0 otherwise", "origin": {"free5gc": "native", "oai": "kube-state"}},
+    "NF_RESTARTS": {"unit": "count", "meaning": "container restarts in the window", "origin": {"free5gc": "kube-state", "oai": "kube-state"}},
+    "SBI_INBOUND_REQUEST_RATE": {"unit": "requests_per_second", "meaning": "SBI requests received per second", "origin": {"free5gc": "native", "oai": "spanmetrics"}},
+    "SBI_ERROR_RATE": {"unit": "ratio", "meaning": "fraction (0-1) of SBI requests answered with 4xx/5xx; absent when the window has no requests", "origin": {"free5gc": "native", "oai": "spanmetrics"}},
+    "SBI_INBOUND_LATENCY_P95": {"unit": "milliseconds", "meaning": "95th percentile of the inbound SBI latency", "origin": {"free5gc": "native", "oai": "spanmetrics"}},
+    "REGISTERED_UES": {"unit": "count", "meaning": "UEs registered according to the free5GC AMF", "origin": {"free5gc": "native"}},
+    "ACTIVE_PDU_SESSIONS": {"unit": "count", "meaning": "active PDU sessions according to the free5GC AMF", "origin": {"free5gc": "native"}},
+    "GMM_TRANSITIONS": {"unit": "count", "meaning": "GMM state transitions in the window", "origin": {"free5gc": "native"}},
+    "UPF_UPLINK_THROUGHPUT": {"unit": "bytes_per_second", "meaning": "UPF uplink traffic: OAI, bytes of the inner IP packet captured on N3; free5GC, bytes of the inner IP packets decapsulated towards N6 (rx counter of the gtp5g device upfgtp)", "origin": {"free5gc": "kernel-netdev", "oai": "runtime-exporter"}},
+    "UPF_DOWNLINK_THROUGHPUT": {"unit": "bytes_per_second", "meaning": "UPF downlink traffic: OAI, bytes of the inner IP packet captured on N3; free5GC, payload bytes (without the inner IP header) from the PFCP Usage Reports measured by the UPF, partial support (reports are lost above about 17 packets/s per session: the value is not returned)", "origin": {"free5gc": "pfcp-usage-report", "oai": "runtime-exporter"}}
+  },
+  "network": {
+    "free5gc": ["REGISTERED_UES", "ACTIVE_PDU_SESSIONS", "GMM_TRANSITIONS", "UPF_UPLINK_THROUGHPUT", "UPF_DOWNLINK_THROUGHPUT"],
+    "oai": ["UPF_UPLINK_THROUGHPUT", "UPF_DOWNLINK_THROUGHPUT"]
+  },
+  "network_unsupported_reasons": {
+    "free5gc": {},
+    "oai": {
+      "REGISTERED_UES": "OAI CN5G exposes no native Prometheus registration metrics: no reliable non-NWDAF source (NWDAF NUM_OF_UE has different semantics)",
+      "ACTIVE_PDU_SESSIONS": "OAI CN5G exposes no native Prometheus session metrics: no reliable non-NWDAF source (NWDAF SESS_SUCC_RATIO is a SUPI count, not the active sessions)",
+      "GMM_TRANSITIONS": "OAI CN5G exposes no GMM metrics"
+    }
+  },
+  "per_nf": {
+    "free5gc": {
+      "amf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "ausf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "chf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "nrf": ["NF_RESTARTS"],
+      "nssf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "pcf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "smf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "udm": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "udr": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "upf": ["NF_RESTARTS"],
+      "webui": ["NF_RESTARTS"]
+    },
+    "oai": {
+      "amf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "ausf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "nrf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "smf": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "udm": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "udr": ["NF_AVAILABILITY", "NF_RESTARTS", "SBI_INBOUND_REQUEST_RATE", "SBI_ERROR_RATE", "SBI_INBOUND_LATENCY_P95"],
+      "upf": ["NF_AVAILABILITY", "NF_RESTARTS"]
+    }
+  },
+  "per_nf_unsupported_reasons": {
+    "free5gc": {
+      "nrf": "the free5GC NRF has no /metrics target: no up scrape and no SBI metrics (platform state in get_nf_health)",
+      "upf": "the free5GC UPF has no /metrics target and does not use SBI (PFCP/GTP-U)",
+      "webui": "the free5GC WebUI has no /metrics target"
+    },
+    "oai": {
+      "upf": "the UPF uses PFCP/GTP-U, not SBI: no SBI metrics"
+    }
+  }
+}

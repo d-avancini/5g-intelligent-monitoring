@@ -1,0 +1,56 @@
+{
+  "version": "2026-11-13",
+  "derived_from": ["services/analytics-service/models.py", "docs/analytics-service.md", "docs/anomaly-detection.md", "docs/nwdaf-semantic-integration.md"],
+  "nf_status": {
+    "up": "NF available: up=1 (free5GC) or pod Ready (OAI), fresh sample, no restart and no high SBI error rate in the window",
+    "degraded": "NF available but with a restart in the window, an SBI error rate above the threshold or an old telemetry sample",
+    "down": "NF unavailable, confirmed by the Kubernetes platform (container not Ready); never inferred from a missing scrape alone",
+    "unknown": "insufficient evidence: missing series or unavailable telemetry. It means neither up nor down"
+  },
+  "platform_state": {"ready": "Kubernetes reports the container Ready", "not_ready": "Kubernetes reports the container not Ready", "unknown": "signal unavailable"},
+  "telemetry_state": {
+    "available": "the Prometheus scrape of the NF works",
+    "unavailable": "the scrape reports up=0: an observability problem, not a confirmed NF failure",
+    "stale": "last sample older than the freshness threshold",
+    "unknown": "up series missing"
+  },
+  "kpi_status": {"normal": "within the declared thresholds", "warning": "above the warning threshold", "critical": "above the critical threshold", "unknown": "cannot be evaluated"},
+  "kpi_origin": {
+    "native": "metric emitted by the NF itself (free5GC)",
+    "kube-state": "container state or restarts from kube-state-metrics",
+    "spanmetrics": "derived from real OpenTelemetry spans",
+    "runtime-exporter": "dedicated read-only exporter (OAI UPF traffic, GTP-U capture on N3)",
+    "kernel-netdev": "kernel counter of a device of the NF (free5GC UPF: rx of the gtp5g device upfgtp, through kubelet/cAdvisor)",
+    "pfcp-usage-report": "volumes measured by the UPF and reported over PFCP (Usage Reports read from the OAM API of the free5GC SMF)"
+  },
+  "capability_support": {"supported": "real source with validated semantics", "partial": "real source with a limitation declared in reason", "unsupported": "no real source: reason says why; never a value of 0"},
+  "capability_availability": {"present": "series present and fresh", "no_sample": "supported but without a current sample (series missing or not fresh)", "incomplete": "sample present but known to be incomplete (for example lost Usage Reports)", "backend_unavailable": "the observability backend does not answer (not a network failure)", "event_based": "data present only when the procedure happens; the backend answers", "not_applicable": "capability not supported"},
+  "incident_state": {"pending": "observed once, waiting for confirmation by a second, spaced evaluation", "active": "confirmed and still observed", "recovering": "no longer observed, waiting for confirmation of the resolution", "resolved": "not observed in two spaced evaluations: occurrence closed (a reappearance is a new occurrence with a new incident_id)", "unknown": "the required source does not answer: presence cannot be evaluated, never a resolution"},
+  "guidance_item_kind": {"read_only_check": "read-only check, no risk", "zero_risk": "suggestion without effects on the network", "manual_mitigation": "manual operator intervention, declared risk", "disruptive": "manual intervention with impact (for example a restart), proposed only when the conditions of the playbook are met"},
+  "guidance_risk": {"none": "no effect", "low": "limited and reversible effect", "medium": "limited interruption (for example one UE)", "high": "interruption of an NF"},
+  "registration_status": {"success": "Registration Complete observed after Registration Accept (OAI: also Accept without T3550)", "failure": "Registration Reject or Authentication Reject observed", "unknown": "incomplete evidence: in progress, T3550 expired, context released, no terminal step, ambiguous match (OAI); never a failure"},
+  "nwdaf_status": {
+    "available": "fresh value read from the NWDAF pipeline",
+    "stale": "value present but not updated",
+    "unavailable": "the NWDAF pipeline does not provide the data (query gate failed)",
+    "unknown": "cannot be determined (series missing or backend unreachable); value absent"
+  },
+  "anomaly_status": {
+    "normal": "trigger condition not met",
+    "pending": "trigger observed, but not yet for the required consecutive evaluations",
+    "active": "anomaly active according to the calibrated rule",
+    "recovering": "recovering, but not yet for the required consecutive evaluations",
+    "unknown": "data missing or not fresh: the rule cannot be evaluated"
+  },
+  "correlation_type": {"strong": "same trace_id", "temporal": "same NF and same core within the correlation window, without a common trace_id"},
+  "correlation_confidence": {"high": "strong correlation", "medium": "at least two relevant independent sources", "low": "a single source"},
+  "response_status": {
+    "complete": "every required source answered",
+    "partial": "at least one source (unavailable_sources) did not answer: the data present are real but incomplete"
+  },
+  "kpi_coverage": {
+    "returned": "KPIs present in the response",
+    "not_returned": "supported KPIs absent from the response: missing series, not applicable in the window or backend unavailable; never equal to zero",
+    "unsupported": "KPIs without any source for this core/NF"
+  }
+}

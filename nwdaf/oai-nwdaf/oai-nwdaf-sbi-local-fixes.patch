@@ -1,0 +1,90 @@
+diff --git a/components/oai-nwdaf-sbi/internal/sbi/amf_service.go b/components/oai-nwdaf-sbi/internal/sbi/amf_service.go
+index 71c2c65..983bd01 100644
+--- a/components/oai-nwdaf-sbi/internal/sbi/amf_service.go
++++ b/components/oai-nwdaf-sbi/internal/sbi/amf_service.go
+@@ -107,25 +107,34 @@ func getUpdateByReport(report amf_client.AmfEventReport) (bson.D, error) {
+ // ------------------------------------------------------------------------------
+ // getUpdateRegistration - Create update bson.D in case of registration
+ func getUpdateRegistration(report amf_client.AmfEventReport) (bson.D, error) {
+-	rmInfoList, ok := report.GetRmInfoListOk()
+-	if !ok {
+-		return nil, errors.New("failed to get RmInfoList")
+-	}
+-	timeStamp := time.Now().Unix()
+-	// TODO: fix (get rid of) the "RmStateAnyOf" field
+-	push := rmInfo{
+-		RmInfo:    rmInfoList[len(rmInfoList)-1],
+-		TimeStamp: timeStamp,
+-	}
+-	update := bson.D{
+-		{"$set", bson.D{
+-			{"lastmodified", timeStamp},
+-		}},
+-		{"$push", bson.M{
+-			"rminfolist": &push,
+-		}},
+-	}
+-	return update, nil
++    rmInfoList, ok := report.GetRmInfoListOk()
++    if !ok || len(rmInfoList) == 0 {
++        return nil, errors.New("failed to get RmInfoList")
++    }
++
++    timeStamp := time.Now().Unix()
++
++    entries := make([]rmInfo, 0, len(rmInfoList))
++
++    for _, item := range rmInfoList {
++        entries = append(entries, rmInfo{
++            RmInfo:    item,
++            TimeStamp: timeStamp,
++        })
++    }
++
++    update := bson.D{
++        {"$set", bson.D{
++            {"lastmodified", timeStamp},
++        }},
++        {"$push", bson.M{
++            "rminfolist": bson.M{
++                "$each": entries,
++            },
++        }},
++    }
++
++    return update, nil
+ }
+ 
+ // ------------------------------------------------------------------------------
+diff --git a/components/oai-nwdaf-sbi/internal/sbi/utils.go b/components/oai-nwdaf-sbi/internal/sbi/utils.go
+index 49f827a..17b1216 100644
+--- a/components/oai-nwdaf-sbi/internal/sbi/utils.go
++++ b/components/oai-nwdaf-sbi/internal/sbi/utils.go
+@@ -61,14 +61,20 @@ func amfEventSubscription(
+ 		amfEvents = append(amfEvents, *amf_client.NewAmfEvent(amfEventTypeAnyOf))
+ 	}
+ 	// Subscribe to all AMF event types
++       	amfSubscription := amf_client.NewAmfEventSubscription(
++ 	   amfEvents,
++    	   amfEventNotifyUri,
++           amfNotifyCorrelationId,
++           amfNfId,
++       )
++
++	amfSubscription.SetAnyUE(true)
++
+ 	amfCreateEventSubscription := *amf_client.NewAmfCreateEventSubscription(
+-		*amf_client.NewAmfEventSubscription(
+-			amfEvents,
+-			amfEventNotifyUri,
+-			amfNotifyCorrelationId,
+-			amfNfId,
+-		),
+-	)
++    *amfSubscription,
++)
++
++
+ 	configuration := amf_client.NewConfiguration()
+ 	amfApiClient := amf_client.NewAPIClient(configuration)
+ 	resp, r, err := amfApiClient.SubscriptionsCollectionCollectionApi.CreateSubscription(

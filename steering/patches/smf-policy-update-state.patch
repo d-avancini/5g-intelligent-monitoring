@@ -1,0 +1,79 @@
+diff -ruN a/smf/internal/sbi/processor/notifier.go b/smf/internal/sbi/processor/notifier.go
+--- a/smf/internal/sbi/processor/notifier.go	2026-09-23 18:04:48.458143874 +0200
++++ b/smf/internal/sbi/processor/notifier.go	2026-10-28 11:52:07.615169593 +0100
+@@ -105,6 +105,15 @@
+ 	// Wait till the state becomes Active again
+ 	// TODO: implement waiting in concurrent architecture
+ 
++	// steering-lab compat (patches/steering/smf-policy-update-state.patch): this procedure only re-programs the UPFs
++	// (ActivateUPFSession waits for every PFCP response) and sends no N1/N2 message, so no later AMF update brings the
++	// context out of ModificationPending: give it back the state it had, under the same lock, on every return path.
++	previous := smContext.State()
++	defer func() {
++		if smContext.State() == smf_context.ModificationPending {
++			smContext.SetState(previous)
++		}
++	}()
+ 	smContext.SetState(smf_context.ModificationPending)
+ 
+ 	// Update SessionRule from decision
+diff -ruN a/smf/internal/sbi/processor/policy_update_state_test.go b/smf/internal/sbi/processor/policy_update_state_test.go
+--- a/smf/internal/sbi/processor/policy_update_state_test.go	1970-01-01 01:00:00.000000000 +0100
++++ b/smf/internal/sbi/processor/policy_update_state_test.go	2026-10-28 11:53:48.925703090 +0100
+@@ -0,0 +1,56 @@
++package processor_test
++
++import (
++	"math"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/gin-gonic/gin"
++	"github.com/stretchr/testify/require"
++	"go.uber.org/mock/gomock"
++
++	"github.com/free5gc/openapi/models"
++	smf_context "github.com/free5gc/smf/internal/context"
++	"github.com/free5gc/smf/internal/sbi/processor"
++	"github.com/free5gc/smf/pkg/service"
++	"github.com/free5gc/util/idgenerator"
++)
++
++// steering-lab compat (patches/steering/smf-policy-update-state.patch): an SM policy update notification (e.g. the PCF
++// applying an AF traffic influence) re-programs the UPFs and sends nothing to the UE, so it must not leave the context in
++// ModificationPending; it gives back the state the context had, also when the decision is rejected.
++func TestSMPolicyUpdateNotifyRestoresTheContextState(t *testing.T) {
++	mockSmf := service.NewMockSmfAppInterface(gomock.NewController(t))
++	p, err := processor.NewProcessor(mockSmf)
++	require.NoError(t, err)
++	mockSmf.EXPECT().Context().Return(smf_context.GetSelf()).AnyTimes()
++	if smf_context.TeidGenerator == nil {
++		smf_context.TeidGenerator = idgenerator.NewGenerator(1, math.MaxUint32)
++	}
++
++	accepted := &models.SmPolicyDecision{SessRules: map[string]*models.SessionRule{"SessRuleId-1": {SessRuleId: "SessRuleId-1"}}}
++	for _, tc := range []struct {
++		name     string
++		state    smf_context.SMContextState
++		decision *models.SmPolicyDecision
++		status   int
++	}{
++		{"active", smf_context.Active, accepted, http.StatusNoContent},
++		{"idle", smf_context.InActive, accepted, http.StatusNoContent},
++		{"rejected decision", smf_context.Active, nil, http.StatusBadRequest},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			smContext := smf_context.NewSMContext("imsi-208930000009999", 9)
++			smContext.SetState(tc.state)
++			recorder := httptest.NewRecorder()
++			c, _ := gin.CreateTestContext(recorder)
++
++			p.HandleSMPolicyUpdateNotify(c, models.SmPolicyNotification{SmPolicyDecision: tc.decision}, smContext.Ref)
++
++			c.Writer.WriteHeaderNow()
++			require.Equal(t, tc.status, recorder.Code)
++			require.Equal(t, tc.state, smContext.State())
++		})
++	}
++}

@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: free5gc
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames: [free5gc]
+  selector: {}
+  endpoints:
+    - port: metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nwdaf
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames: [nwdaf]
+  selector:
+    matchLabels:
+      app: nwdaf-exporter
+  endpoints:
+    - port: port-9105
+      interval: 15s
+      relabelings:
+        - targetLabel: job
+          replacement: nwdaf
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nwdaf-oai
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames: [nwdaf-oai]
+  selector:
+    matchLabels:
+      app: nwdaf-exporter-oai
+  endpoints:
+    - port: port-9105
+      interval: 15s
+      relabelings:
+        - targetLabel: job
+          replacement: nwdaf-oai

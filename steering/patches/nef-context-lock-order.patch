@@ -1,0 +1,94 @@
+diff -ruN a/nef/internal/context/nef_context.go b/nef/internal/context/nef_context.go
+--- a/internal/context/nef_context.go	2026-10-27 16:31:38.908694268 +0100
++++ b/internal/context/nef_context.go	2026-10-27 16:32:31.491031374 +0100
+@@ -127,13 +127,26 @@
+ 	c.numCorreID = 0
+ }
+ 
+-func (c *NefContext) IsAppIDExisted(appID string) (string, string, bool) {
++// steering compat (docs/traffic-steering.md): the request handlers lock an AF (af.Mu) and then the context (c.mu, AddAf,
++// NewCorreID); a lookup that held c.mu while waiting for af.Mu deadlocked the NEF for good when an SMF notification
++// (FindAfSub) raced with a subscription request of the same AF (seen live with three UEs, 2026-10-27). The lookups
++// therefore copy the AF list under c.mu and lock each AF only after releasing c.mu: c.mu is never held while waiting
++// for an af.Mu.
++func (c *NefContext) afList() []*AfData {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
++	list := make([]*AfData, 0, len(c.afs))
+ 	for _, af := range c.afs {
++		list = append(list, af)
++	}
++	return list
++}
++
++func (c *NefContext) IsAppIDExisted(appID string) (string, string, bool) {
++	for _, af := range c.afList() {
+ 		af.Mu.RLock()
+ 		if transID, ok := af.IsAppIDExisted(appID); ok {
+-			defer af.Mu.RUnlock()
++			af.Mu.RUnlock()
+ 			return af.AfID, transID, true
+ 		}
+ 		af.Mu.RUnlock()
+@@ -142,13 +155,11 @@
+ }
+ 
+ func (c *NefContext) FindAfSub(CorrID string) (*AfData, *AfSubscription) {
+-	c.mu.RLock()
+-	defer c.mu.RUnlock()
+-	for _, af := range c.afs {
++	for _, af := range c.afList() {
+ 		af.Mu.RLock()
+ 		for _, sub := range af.Subs {
+ 			if sub.NotifCorreID == CorrID {
+-				defer af.Mu.RUnlock()
++				af.Mu.RUnlock()
+ 				return af, sub
+ 			}
+ 		}
+diff -ruN a/nef/internal/context/nef_context_steer_test.go b/nef/internal/context/nef_context_steer_test.go
+--- a/internal/context/nef_context_steer_test.go	1970-01-01 01:00:00.000000000 +0100
++++ b/internal/context/nef_context_steer_test.go	2026-10-27 16:32:31.491216932 +0100
+@@ -0,0 +1,42 @@
++package context
++
++import (
++	"testing"
++	"time"
++)
++
++// steering compat (docs/traffic-steering.md): a subscription request holds its AF lock and then adds the AF to the context
++// (c.mu) while an SMF notification looks the subscription up. With the lookup holding c.mu while waiting for the AF lock
++// both sides waited for ever; now the lookup never holds c.mu while waiting for an AF.
++func TestLookupAndAddAfDoNotDeadlock(t *testing.T) {
++	c := &NefContext{afs: make(map[string]*AfData)}
++	af := &AfData{AfID: "lab-steering-af", Subs: map[string]*AfSubscription{"1": {NotifCorreID: "7"}}}
++	c.afs[af.AfID] = af
++	af.Mu.Lock() // the request handler holds its AF
++	found := make(chan bool, 1)
++	go func() { // SMF notification racing with it
++		a, sub := c.FindAfSub("7")
++		found <- a == af && sub != nil
++	}()
++	time.Sleep(50 * time.Millisecond) // the lookup is now waiting for af.Mu
++	added := make(chan struct{})
++	go func() {
++		c.mu.Lock() // AddAf / NewCorreID under the AF lock
++		c.mu.Unlock()
++		close(added)
++	}()
++	select {
++	case <-added:
++	case <-time.After(2 * time.Second):
++		t.Fatal("deadlock: the context lock is held by a lookup waiting for the AF lock")
++	}
++	af.Mu.Unlock()
++	select {
++	case ok := <-found:
++		if !ok {
++			t.Fatal("subscription not found")
++		}
++	case <-time.After(2 * time.Second):
++		t.Fatal("lookup did not complete")
++	}
++}

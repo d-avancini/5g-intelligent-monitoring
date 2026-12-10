@@ -1,0 +1,13 @@
+# OpenTelemetry C++ SDK (static, PIC, OTLP/HTTP exporter) used by liboai_otel.so for the OAI CN5G tracing.
+# Ubuntu 22.04 (jammy) = the same base as the OAI NF images.
+FROM ubuntu:jammy AS oai-otel-sdk
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates pkg-config \
+      libcurl4-openssl-dev libprotobuf-dev protobuf-compiler nlohmann-json3-dev && rm -rf /var/lib/apt/lists/*
+ARG OTEL_CPP_VERSION=v1.16.1
+RUN git clone --depth 1 --branch ${OTEL_CPP_VERSION} --recurse-submodules --shallow-submodules \
+      https://github.com/open-telemetry/opentelemetry-cpp.git /src/otel-cpp
+RUN cmake -S /src/otel-cpp -B /build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
+      -DBUILD_TESTING=OFF -DWITH_EXAMPLES=OFF -DWITH_BENCHMARK=OFF -DWITH_OTLP_HTTP=ON -DWITH_OTLP_GRPC=OFF \
+      -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DOPENTELEMETRY_INSTALL=ON \
+      -DCMAKE_INSTALL_PREFIX=/opt/otel && cmake --build /build -j"$(nproc)" && cmake --install /build

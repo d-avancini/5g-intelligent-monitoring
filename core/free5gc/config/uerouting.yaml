@@ -1,0 +1,15 @@
+info:
+  version: 1.0.7
+  description: Routing information for UE (docs/traffic-steering.md)
+
+# No ULCL pre-configured groups: the steering of slice 1/010203 comes only from NEF Traffic Influence (PCC rules with a DNAI).
+ueRoutingInfo: {}
+
+# PFD of the steerable application (catalog config/traffic-steering/catalog.yaml, lab-server): resolves the afAppId of an
+# AF request into the flow description installed on the UPFs (only traffic between 10.10.10.10 and the slice 1/010203 pool).
+pfdDataForApp:
+  - applicationId: steer-lab-server
+    pfds:
+      - pfdID: steer-pfd1
+        flowDescriptions:
+          - permit out ip from 10.10.10.10 to 10.62.0.0/16

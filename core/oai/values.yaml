@@ -1,0 +1,290 @@
+# Values of the oai-5g-basic umbrella chart of oai-cn5g-fed v2.2.1 (fetched by setup/fetch-charts.sh, with
+# core/oai/chart.patch applied), adapted for a single-node k3s cluster. See core/oai/README.md for the
+# rationale of every deviation from the upstream defaults (which target OpenShift + Multus + an internal CI
+# registry).
+#
+# Common deviations applied to every NF below:
+#   - kubernetesType: "Vanilla"   -> skips OpenShift Route/SCC-RBAC templates
+#   - nfimage.repository/version  -> public Docker Hub oaisoftwarealliance/*:v2.2.1
+#   - nfimage.pullPolicy: IfNotPresent -> pulled from Docker Hub on first use; the six
+#     instrumented NFs use the images of core/oai/otel-images.yaml (local registry)
+#   - persistent.sharedvolume: false, start.tcpdump: false -> no pcap PVC needed;
+#     the tcpdump sidecar container still exists (hardcoded in the chart) but
+#     just sleeps, so tcpdumpimage only needs /bin/sleep -> reuse busybox
+#     instead of the private oai-traffic-gen image
+#   - initContainer -> reuse curlimages/curl instead of the
+#     private oai-init image; same wait-for-NRF shell loop, no code change
+
+mysql:
+  enabled: true
+  imagePullPolicy: IfNotPresent
+  image: "docker.io/mysql"
+  imageTag: "9.6.0"
+  oai5gdatabase: basic
+  imagePullSecrets: []
+  busybox:
+    image: docker.io/library/busybox
+    tag: "1.32.0"
+  # Helm map-merge does not clear a base map with {}; null is required to
+  # actually remove the chart's OpenShift-CI-only node-role.kubernetes.io/
+  # ran-build selector (this node has no such label).
+  nodeSelector: null
+  persistence:
+    enabled: true
+    size: 2Gi
+
+oai-nrf:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-nrf
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    nrf: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  nodeSelector: {}
+
+oai-udr:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-udr
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  initContainer:
+    repository: docker.io/curlimages/curl
+    version: "8.7.1"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    udr: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  config:
+    http2Param: "--http2-prior-knowledge"
+  nodeSelector: {}
+
+oai-udm:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-udm
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  initContainer:
+    repository: docker.io/curlimages/curl
+    version: "8.7.1"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    udm: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  config:
+    http2Param: "--http2-prior-knowledge"
+  nodeSelector: {}
+
+oai-ausf:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-ausf
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  initContainer:
+    repository: docker.io/curlimages/curl
+    version: "8.7.1"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    ausf: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  config:
+    http2Param: "--http2-prior-knowledge"
+  nodeSelector: {}
+
+oai-amf:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-amf
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  initContainer:
+    repository: docker.io/curlimages/curl
+    version: "8.7.1"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    amf: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  multus:
+    create: false
+  config:
+    http2Param: "--http2-prior-knowledge"
+  nodeSelector: {}
+
+oai-smf:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-smf
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  initContainer:
+    repository: docker.io/curlimages/curl
+    version: "8.7.1"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    smf: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  multus:
+    create: false
+  config:
+    http2Param: "--http2-prior-knowledge"
+  nodeSelector: {}
+
+oai-upf:
+  enabled: true
+  kubernetesType: "Vanilla"
+  nfimage:
+    repository: docker.io/oaisoftwarealliance/oai-upf
+    version: v2.2.1
+    pullPolicy: IfNotPresent
+  tcpdumpimage:
+    repository: docker.io/library/busybox
+    version: "1.32.0"
+    pullPolicy: IfNotPresent
+  initContainer:
+    repository: docker.io/curlimages/curl
+    version: "8.7.1"
+    pullPolicy: IfNotPresent
+  persistent:
+    sharedvolume: false
+  start:
+    upf: true
+    tcpdump: false
+  resources:
+    define: true
+    limits:
+      tcpdump:
+        cpu: 20m
+        memory: 32Mi
+      nf: {}
+    requests:
+      tcpdump:
+        cpu: 10m
+        memory: 16Mi
+      nf: {}
+  multus:
+    create: false
+  config:
+    http2Param: "--http2-prior-knowledge"
+  nodeSelector: {}
+
+# Not needed for the M3.6.2 goal (UERANSIM -> AMF -> ... -> Internet via UPF).
+oai-traffic-server:
+  enabled: false

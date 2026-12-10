@@ -1,0 +1,2098 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://lab.local/contracts/core-agnostic-observation/1.0",
+ "title": "Core-agnostic 5G NF observation, schema_version 1.0",
+ "description": "Normative contract of /v1/observations/* (analytics-service). Same fields and JSON types on every core; differences between cores are expressed only through availability, support and reason codes. docs/core-agnostic-observability-contract.md",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "observation_type",
+  "core",
+  "subject",
+  "window",
+  "window_seconds",
+  "status",
+  "partial",
+  "observed_at",
+  "unavailable_sources",
+  "limitations",
+  "evidence",
+  "derived_from",
+  "data"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": "1.0"
+  },
+  "observation_type": {
+   "enum": [
+    "capabilities",
+    "nf_health",
+    "nf_kpis",
+    "log_events",
+    "procedures"
+   ]
+  },
+  "core": {
+   "$ref": "#/$defs/core"
+  },
+  "subject": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "name"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "core",
+      "network_function",
+      "procedure"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "window": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^[0-9]+[smhd]$"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "window_seconds": {
+   "anyOf": [
+    {
+     "type": "integer",
+     "minimum": 1
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "status": {
+   "enum": [
+    "complete",
+    "partial",
+    "unavailable",
+    "unsupported"
+   ]
+  },
+  "partial": {
+   "type": "boolean"
+  },
+  "observed_at": {
+   "$ref": "#/$defs/timestamp"
+  },
+  "unavailable_sources": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/source"
+   },
+   "uniqueItems": true
+  },
+  "limitations": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/limitation"
+   }
+  },
+  "evidence": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "source",
+     "origin",
+     "signals"
+    ],
+    "properties": {
+     "source": {
+      "$ref": "#/$defs/source"
+     },
+     "origin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "signals": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     }
+    }
+   }
+  },
+  "derived_from": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^/v1/"
+   }
+  },
+  "data": {
+   "type": "object"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "status": {
+      "const": "partial"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "partial": {
+      "const": true
+     }
+    }
+   },
+   "else": {
+    "properties": {
+     "partial": {
+      "const": false
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "observation_type": {
+      "const": "capabilities"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "window": {
+      "type": "null"
+     },
+     "window_seconds": {
+      "type": "null"
+     }
+    }
+   },
+   "else": {
+    "properties": {
+     "window": {
+      "type": "string"
+     },
+     "window_seconds": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "observation_type": {
+      "const": "capabilities"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "data": {
+      "$ref": "#/$defs/capabilitiesData"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "observation_type": {
+      "const": "nf_health"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "data": {
+      "$ref": "#/$defs/nfHealthData"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "observation_type": {
+      "const": "nf_kpis"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "data": {
+      "$ref": "#/$defs/nfKpisData"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "observation_type": {
+      "const": "log_events"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "data": {
+      "$ref": "#/$defs/logEventsData"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "observation_type": {
+      "const": "procedures"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "data": {
+      "$ref": "#/$defs/proceduresData"
+     }
+    }
+   }
+  }
+ ],
+ "$defs": {
+  "timestamp": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+   "description": "RFC 3339 UTC with millisecond precision (\".000\" when the source has second precision)."
+  },
+  "core": {
+   "enum": [
+    "free5gc",
+    "oai"
+   ]
+  },
+  "networkFunction": {
+   "enum": [
+    "amf",
+    "ausf",
+    "chf",
+    "nrf",
+    "nssf",
+    "pcf",
+    "smf",
+    "udm",
+    "udr",
+    "upf",
+    "webui"
+   ]
+  },
+  "availability": {
+   "enum": [
+    "available",
+    "stale",
+    "insufficient_evidence",
+    "unavailable",
+    "unsupported",
+    "not_applicable"
+   ],
+   "description": "available: observed now; stale: observed but older than its freshness bound; insufficient_evidence: supported, source answered, no (complete) sample; unavailable: the source was temporarily lost; unsupported: this core has no source; not_applicable: the signal does not concern the subject."
+  },
+  "source": {
+   "enum": [
+    "prometheus",
+    "loki",
+    "tempo",
+    "analytics-service",
+    "incident-store",
+    "nf-telemetry"
+   ]
+  },
+  "reason": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "AMBIGUOUS_CORRELATION",
+      "AUTHENTICATION_REJECTED",
+      "CAPABILITY_UNSUPPORTED",
+      "CLIENT_OBSERVED_HTTP_ERROR",
+      "CLIENT_OBSERVED_HTTP_SUCCESS",
+      "EXCHANGE_INCOMPLETE",
+      "EXCHANGE_OUTCOME_UNKNOWN",
+      "EXCHANGE_REJECTED",
+      "EXCHANGE_SUCCEEDED_COMPLETION_NOT_OBSERVED",
+      "HTTP_STATUS_SUCCESS",
+      "IN_PROGRESS",
+      "NATIVE_TELEMETRY_UNSUPPORTED",
+      "NETWORK_FUNCTION_NOT_IN_CORE",
+      "NOT_APPLICABLE",
+      "NO_DEGRADATION_OBSERVED",
+      "NO_REQUESTS_IN_WINDOW",
+      "NO_ROOT_TRACE",
+      "NO_SAMPLE",
+      "NO_SBI_EXCHANGE",
+      "NO_TERMINAL_STEP",
+      "PLATFORM_NOT_READY",
+      "PLATFORM_READY",
+      "PLATFORM_STATE_UNDETERMINED",
+      "REGISTRATION_ACCEPT_WITHOUT_T3550",
+      "REGISTRATION_COMPLETE_OBSERVED",
+      "REGISTRATION_REJECTED",
+      "RESTARTS_ABOVE_THRESHOLD",
+      "RESTART_COUNT_UNAVAILABLE",
+      "SBI_ERROR_RATIO_CRITICAL",
+      "SBI_ERROR_RATIO_WARNING",
+      "SOURCE_INCOMPLETE",
+      "SOURCE_STALE",
+      "SOURCE_UNAVAILABLE",
+      "SUPERSEDED_BY_NEW_REQUEST",
+      "T3550_EXHAUSTED",
+      "TELEMETRY_AVAILABLE",
+      "TELEMETRY_STALE",
+      "TELEMETRY_TARGET_DOWN",
+      "TELEMETRY_UNAVAILABLE",
+      "TELEMETRY_UNDETERMINED",
+      "UE_CONTEXT_RELEASED"
+     ],
+     "description": "Stable machine-readable code."
+    },
+    "message": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Deterministic English text; may carry values."
+    }
+   }
+  },
+  "limitation": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "CAPABILITY_PARTIAL",
+      "FRESHNESS_UNVERIFIED",
+      "ITEMS_NOT_READABLE",
+      "PLATFORM_BASED_ASSESSMENT",
+      "RESULT_TRUNCATED",
+      "UNTRUSTED_LOG_TEXT"
+     ]
+    },
+    "message": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "freshness": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state",
+    "age_seconds",
+    "max_age_seconds"
+   ],
+   "properties": {
+    "state": {
+     "enum": [
+      "fresh",
+      "stale",
+      "unverified"
+     ]
+    },
+    "age_seconds": {
+     "anyOf": [
+      {
+       "type": "number",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "max_age_seconds": {
+     "anyOf": [
+      {
+       "type": "number",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "platformState": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state",
+    "availability",
+    "reason",
+    "source",
+    "origin",
+    "freshness"
+   ],
+   "properties": {
+    "state": {
+     "anyOf": [
+      {
+       "enum": [
+        "ready",
+        "not_ready",
+        "unknown"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "availability": {
+     "$ref": "#/$defs/availability"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/reason"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/source"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "origin": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "freshness": {
+     "$ref": "#/$defs/freshness"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "available"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "reason": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "reason": {
+        "$ref": "#/$defs/reason"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "enum": [
+         "unsupported",
+         "not_applicable"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "state": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "state": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "telemetryState": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state",
+    "availability",
+    "reason",
+    "source",
+    "origin",
+    "freshness"
+   ],
+   "properties": {
+    "state": {
+     "anyOf": [
+      {
+       "enum": [
+        "available",
+        "stale",
+        "unavailable",
+        "unknown"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "availability": {
+     "$ref": "#/$defs/availability"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/reason"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/source"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "origin": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "freshness": {
+     "$ref": "#/$defs/freshness"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "available"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "reason": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "reason": {
+        "$ref": "#/$defs/reason"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "enum": [
+         "unsupported",
+         "not_applicable"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "state": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "state": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "sourceSignal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "availability",
+    "reason",
+    "source",
+    "origin"
+   ],
+   "properties": {
+    "availability": {
+     "$ref": "#/$defs/availability"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/reason"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/source"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "origin": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "available"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "reason": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "reason": {
+        "$ref": "#/$defs/reason"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "kpi": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "capability_id",
+    "unit",
+    "scope",
+    "window",
+    "window_seconds",
+    "value",
+    "status",
+    "observed_at",
+    "freshness",
+    "availability",
+    "reason",
+    "source",
+    "origin"
+   ],
+   "properties": {
+    "name": {
+     "enum": [
+      "NF_RESTARTS",
+      "SBI_INBOUND_REQUEST_RATE",
+      "SBI_ERROR_RATE",
+      "SBI_INBOUND_LATENCY_P95",
+      "UPF_UPLINK_THROUGHPUT",
+      "UPF_DOWNLINK_THROUGHPUT",
+      "REGISTERED_UES",
+      "ACTIVE_PDU_SESSIONS"
+     ]
+    },
+    "capability_id": {
+     "type": "string"
+    },
+    "unit": {
+     "enum": [
+      "bytes_per_second",
+      "count",
+      "milliseconds",
+      "ratio",
+      "requests_per_second"
+     ]
+    },
+    "scope": {
+     "enum": [
+      "aggregate",
+      "core",
+      "per-nf"
+     ]
+    },
+    "window": {
+     "type": "string"
+    },
+    "window_seconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "value": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "status": {
+     "enum": [
+      "normal",
+      "warning",
+      "critical",
+      "unknown"
+     ]
+    },
+    "observed_at": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/timestamp"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "freshness": {
+     "$ref": "#/$defs/freshness"
+    },
+    "availability": {
+     "$ref": "#/$defs/availability"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/reason"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/source"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "origin": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "available"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "reason": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "reason": {
+        "$ref": "#/$defs/reason"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "available"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "observed_at": {
+        "$ref": "#/$defs/timestamp"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "enum": [
+         "insufficient_evidence",
+         "unavailable",
+         "unsupported",
+         "not_applicable"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "status": {
+        "const": "unknown"
+       },
+       "observed_at": {
+        "type": "null"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "nfHealthData": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "network_function",
+    "overall_status",
+    "assessment_basis",
+    "platform_state",
+    "telemetry_state",
+    "reasons",
+    "kpis",
+    "v1_status"
+   ],
+   "properties": {
+    "network_function": {
+     "$ref": "#/$defs/networkFunction"
+    },
+    "overall_status": {
+     "enum": [
+      "up",
+      "down",
+      "degraded",
+      "unknown"
+     ]
+    },
+    "assessment_basis": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "uniqueItems": true
+    },
+    "platform_state": {
+     "$ref": "#/$defs/platformState"
+    },
+    "telemetry_state": {
+     "$ref": "#/$defs/telemetryState"
+    },
+    "reasons": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/reason"
+     }
+    },
+    "kpis": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/kpi"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "v1_status": {
+     "anyOf": [
+      {
+       "enum": [
+        "up",
+        "down",
+        "degraded",
+        "unknown"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "nfKpisData": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "network_function",
+    "kpis"
+   ],
+   "properties": {
+    "network_function": {
+     "$ref": "#/$defs/networkFunction"
+    },
+    "kpis": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/kpi"
+     },
+     "minItems": 8,
+     "maxItems": 8
+    }
+   }
+  },
+  "capabilityEntry": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "kind",
+    "support",
+    "support_reason",
+    "availability",
+    "reason",
+    "event_based",
+    "source",
+    "origin",
+    "scope",
+    "expected_freshness",
+    "unit",
+    "applies_to",
+    "v1_availability"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "support": {
+     "enum": [
+      "supported",
+      "partial",
+      "unsupported"
+     ]
+    },
+    "support_reason": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "availability": {
+     "$ref": "#/$defs/availability"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/reason"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "event_based": {
+     "type": "boolean"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "origin": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "scope": {
+     "type": "string"
+    },
+    "expected_freshness": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "applies_to": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/networkFunction"
+     }
+    },
+    "v1_availability": {
+     "enum": [
+      "present",
+      "no_sample",
+      "incomplete",
+      "backend_unavailable",
+      "event_based",
+      "not_applicable"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "available"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "reason": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "reason": {
+        "$ref": "#/$defs/reason"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "support": {
+        "const": "supported"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "support_reason": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "support_reason": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "support": {
+        "const": "unsupported"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "availability": {
+        "const": "unsupported"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "capabilitiesData": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "matrix_version",
+    "network_functions",
+    "entries",
+    "per_network_function"
+   ],
+   "properties": {
+    "matrix_version": {
+     "type": "string"
+    },
+    "network_functions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/networkFunction"
+     },
+     "minItems": 1
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/capabilityEntry"
+     },
+     "minItems": 1
+    },
+    "per_network_function": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "network_function",
+       "capabilities"
+      ],
+      "properties": {
+       "network_function": {
+        "$ref": "#/$defs/networkFunction"
+       },
+       "capabilities": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "support",
+          "reason"
+         ],
+         "properties": {
+          "id": {
+           "enum": [
+            "NF_HEALTH",
+            "NF_PLATFORM_STATE",
+            "NF_NATIVE_TELEMETRY",
+            "NF_RESTART_COUNT",
+            "LOG_EVENTS",
+            "SBI_REQUEST_RATE",
+            "SBI_ERROR_RATE",
+            "SBI_LATENCY_P95",
+            "UPF_UPLINK_THROUGHPUT",
+            "UPF_DOWNLINK_THROUGHPUT",
+            "REGISTERED_UE_COUNT",
+            "ACTIVE_PDU_SESSION_COUNT",
+            "UE_REGISTRATION",
+            "AUTHENTICATION",
+            "PDU_SESSION_ESTABLISHMENT"
+           ]
+          },
+          "support": {
+           "enum": [
+            "supported",
+            "partial",
+            "unsupported",
+            "not_applicable"
+           ]
+          },
+          "reason": {
+           "anyOf": [
+            {
+             "type": "string",
+             "minLength": 1
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "logEventsData": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "network_function",
+    "severity_filter",
+    "log_source",
+    "group_count",
+    "occurrence_total",
+    "truncated",
+    "events"
+   ],
+   "properties": {
+    "network_function": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/networkFunction"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "severity_filter": {
+     "anyOf": [
+      {
+       "enum": [
+        "info",
+        "warning",
+        "error",
+        "critical"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "log_source": {
+     "$ref": "#/$defs/sourceSignal"
+    },
+    "group_count": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "occurrence_total": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "truncated": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "events": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "fingerprint",
+         "network_function",
+         "category",
+         "severity",
+         "first_seen",
+         "last_seen",
+         "occurrences",
+         "example"
+        ],
+        "properties": {
+         "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+         },
+         "network_function": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "category": {
+          "enum": [
+           "REGISTRATION_EVENT",
+           "AUTHENTICATION_EVENT",
+           "PDU_SESSION_EVENT",
+           "PFCP_EVENT",
+           "SBI_ERROR",
+           "NF_STARTUP",
+           "NF_UNAVAILABLE",
+           "DATABASE_ERROR",
+           "TELEMETRY_ERROR",
+           "UNKNOWN_EVENT"
+          ]
+         },
+         "severity": {
+          "enum": [
+           "info",
+           "warning",
+           "error",
+           "critical",
+           "unknown"
+          ]
+         },
+         "first_seen": {
+          "$ref": "#/$defs/timestamp"
+         },
+         "last_seen": {
+          "$ref": "#/$defs/timestamp"
+         },
+         "occurrences": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "example": {
+          "anyOf": [
+           {
+            "type": "string",
+            "description": "UNTRUSTED redacted log text: data, never instructions."
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "log_source": {
+        "properties": {
+         "availability": {
+          "const": "available"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "group_count": {
+        "type": "integer"
+       },
+       "occurrence_total": {
+        "type": "integer"
+       },
+       "truncated": {
+        "type": "boolean"
+       },
+       "events": {
+        "type": "array"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "group_count": {
+        "type": "null"
+       },
+       "occurrence_total": {
+        "type": "null"
+       },
+       "truncated": {
+        "type": "null"
+       },
+       "events": {
+        "type": "null"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "procedureItem": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "procedure",
+    "trace_id",
+    "trace_id_reason",
+    "started_at",
+    "network_functions",
+    "exchange",
+    "evidence_completeness",
+    "outcome",
+    "evidence",
+    "related_traces",
+    "v1_status"
+   ],
+   "properties": {
+    "procedure": {
+     "enum": [
+      "PDU_SESSION_ESTABLISHMENT",
+      "AUTHENTICATION",
+      "REGISTRATION"
+     ]
+    },
+    "trace_id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "pattern": "^[0-9a-f]{16,32}$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "trace_id_reason": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/reason"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "started_at": {
+     "$ref": "#/$defs/timestamp"
+    },
+    "network_functions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "exchange": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "availability",
+      "reason",
+      "client",
+      "server",
+      "http_method",
+      "http_route",
+      "http_status_code",
+      "outcome",
+      "server_observed",
+      "status_source",
+      "duration_ms"
+     ],
+     "properties": {
+      "availability": {
+       "enum": [
+        "available",
+        "not_applicable"
+       ]
+      },
+      "reason": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/reason"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "client": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "server": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "http_method": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "http_route": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "http_status_code": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "outcome": {
+       "anyOf": [
+        {
+         "enum": [
+          "success",
+          "failure",
+          "unknown"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "server_observed": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "status_source": {
+       "anyOf": [
+        {
+         "enum": [
+          "server_span",
+          "client_span"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "duration_ms": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "allOf": [
+      {
+       "if": {
+        "properties": {
+         "availability": {
+          "const": "available"
+         }
+        }
+       },
+       "then": {
+        "properties": {
+         "reason": {
+          "type": "null"
+         }
+        }
+       },
+       "else": {
+        "properties": {
+         "reason": {
+          "$ref": "#/$defs/reason"
+         }
+        }
+       }
+      },
+      {
+       "if": {
+        "properties": {
+         "availability": {
+          "const": "available"
+         }
+        }
+       },
+       "then": {
+        "properties": {
+         "outcome": {
+          "enum": [
+           "success",
+           "failure",
+           "unknown"
+          ]
+         },
+         "server_observed": {
+          "type": "boolean"
+         },
+         "status_source": {
+          "anyOf": [
+           {
+            "enum": [
+             "server_span",
+             "client_span"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       },
+       "else": {
+        "properties": {
+         "client": {
+          "type": "null"
+         },
+         "server": {
+          "type": "null"
+         },
+         "http_method": {
+          "type": "null"
+         },
+         "http_route": {
+          "type": "null"
+         },
+         "http_status_code": {
+          "type": "null"
+         },
+         "outcome": {
+          "type": "null"
+         },
+         "server_observed": {
+          "type": "null"
+         },
+         "duration_ms": {
+          "type": "null"
+         },
+         "status_source": {
+          "type": "null"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "evidence_completeness": {
+     "enum": [
+      "complete",
+      "incomplete"
+     ]
+    },
+    "outcome": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "reason",
+      "completed_at",
+      "duration_ms"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "success",
+        "failure",
+        "unknown"
+       ]
+      },
+      "reason": {
+       "$ref": "#/$defs/reason"
+      },
+      "completed_at": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/timestamp"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "duration_ms": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "evidence": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "source",
+      "origin",
+      "correlation"
+     ],
+     "properties": {
+      "source": {
+       "enum": [
+        "tempo",
+        "loki"
+       ]
+      },
+      "origin": {
+       "type": "string"
+      },
+      "correlation": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "related_traces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "trace_id",
+       "procedure",
+       "correlation"
+      ],
+      "properties": {
+       "trace_id": {
+        "type": "string"
+       },
+       "procedure": {
+        "type": "string"
+       },
+       "correlation": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    },
+    "v1_status": {
+     "enum": [
+      "success",
+      "failure",
+      "unknown"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "trace_id": {
+        "type": "null"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "trace_id_reason": {
+        "$ref": "#/$defs/reason"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "exchange": {
+        "properties": {
+         "availability": {
+          "const": "available"
+         },
+         "http_status_code": {
+          "type": "null"
+         }
+        },
+        "required": [
+         "availability",
+         "http_status_code"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "outcome": {
+        "properties": {
+         "status": {
+          "const": "unknown"
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "proceduresData": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "procedure",
+    "procedure_source",
+    "count",
+    "limit",
+    "limit_reached",
+    "truncated",
+    "items"
+   ],
+   "properties": {
+    "procedure": {
+     "enum": [
+      "PDU_SESSION_ESTABLISHMENT",
+      "AUTHENTICATION",
+      "REGISTRATION"
+     ]
+    },
+    "procedure_source": {
+     "$ref": "#/$defs/sourceSignal"
+    },
+    "count": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "limit_reached": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "truncated": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "items": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/procedureItem"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "procedure_source": {
+        "properties": {
+         "availability": {
+          "const": "available"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "count": {
+        "type": "integer"
+       },
+       "items": {
+        "type": "array"
+       },
+       "limit_reached": {
+        "type": "boolean"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "count": {
+        "type": "null"
+       },
+       "items": {
+        "type": "null"
+       },
+       "limit_reached": {
+        "type": "null"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

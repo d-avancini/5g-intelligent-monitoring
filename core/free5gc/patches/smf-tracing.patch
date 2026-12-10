@@ -1,0 +1,931 @@
+diff --git a/go.mod b/go.mod
+index a5bcf79f3643935a4efaa72f212677295a97877b..5a93a93f26fff2591b9cc41f84286a6ff7cbf2c9 100644
+--- a/go.mod
++++ b/go.mod
+@@ -9,6 +9,7 @@ require (
+ 	github.com/free5gc/nas v1.2.3
+ 	github.com/free5gc/ngap v1.1.3
+ 	github.com/free5gc/openapi v1.2.4
++	github.com/free5gc/otelbootstrap v0.0.0
+ 	github.com/free5gc/pfcp v1.1.2
+ 	github.com/free5gc/util v1.3.2
+ 	github.com/gin-gonic/gin v1.10.0
+@@ -20,6 +21,9 @@ require (
+ 	github.com/smartystreets/goconvey v1.8.1
+ 	github.com/stretchr/testify v1.10.0
+ 	github.com/urfave/cli/v2 v2.27.7
++	go.opentelemetry.io/otel v1.24.0
++	go.opentelemetry.io/otel/sdk v1.24.0
++	go.opentelemetry.io/otel/trace v1.24.0
+ 	go.uber.org/mock v0.4.0
+ 	gopkg.in/yaml.v2 v2.4.0
+ )
+@@ -28,6 +32,7 @@ require (
+ 	github.com/beorn7/perks v1.0.1 // indirect
+ 	github.com/bytedance/sonic v1.11.6 // indirect
+ 	github.com/bytedance/sonic/loader v0.1.1 // indirect
++	github.com/cenkalti/backoff/v4 v4.2.1 // indirect
+ 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+ 	github.com/cloudwego/base64x v0.1.4 // indirect
+ 	github.com/cloudwego/iasm v0.2.0 // indirect
+@@ -43,7 +48,9 @@ require (
+ 	github.com/go-playground/validator/v10 v10.20.0 // indirect
+ 	github.com/goccy/go-json v0.10.2 // indirect
+ 	github.com/golang-jwt/jwt/v5 v5.2.2 // indirect
++	github.com/golang/protobuf v1.5.3 // indirect
+ 	github.com/gopherjs/gopherjs v1.17.2 // indirect
++	github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0 // indirect
+ 	github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 // indirect
+ 	github.com/json-iterator/go v1.1.12 // indirect
+ 	github.com/jtolds/gls v4.20.0+incompatible // indirect
+@@ -67,17 +74,24 @@ require (
+ 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
+ 	github.com/ugorji/go/codec v1.2.12 // indirect
+ 	github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 // indirect
++	go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0 // indirect
+ 	go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0 // indirect
+ 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0 // indirect
+-	go.opentelemetry.io/otel v1.24.0 // indirect
++	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0 // indirect
++	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0 // indirect
+ 	go.opentelemetry.io/otel/metric v1.24.0 // indirect
+-	go.opentelemetry.io/otel/trace v1.24.0 // indirect
++	go.opentelemetry.io/proto/otlp v1.1.0 // indirect
+ 	golang.org/x/arch v0.8.0 // indirect
+ 	golang.org/x/crypto v0.45.0 // indirect
+ 	golang.org/x/net v0.47.0 // indirect
+ 	golang.org/x/oauth2 v0.27.0 // indirect
+ 	golang.org/x/sys v0.38.0 // indirect
+ 	golang.org/x/text v0.31.0 // indirect
++	google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917 // indirect
++	google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917 // indirect
++	google.golang.org/grpc v1.61.1 // indirect
+ 	google.golang.org/protobuf v1.36.1 // indirect
+ 	gopkg.in/yaml.v3 v3.0.1 // indirect
+ )
++
++replace github.com/free5gc/otelbootstrap => ../otelbootstrap
+diff --git a/go.sum b/go.sum
+index 3c78c4e67b87238c8b92b37f741fc12817092807..74cd9fef3899824e3061bf670baa66622a937c6a 100644
+--- a/go.sum
++++ b/go.sum
+@@ -6,6 +6,8 @@ github.com/bytedance/sonic v1.11.6 h1:oUp34TzMlL+OY1OUWxHqsdkgC/Zfc85zGqw9siXjrc
+ github.com/bytedance/sonic v1.11.6/go.mod h1:LysEHSvpvDySVdC2f87zGWf6CIKJcAvqab1ZaiQtds4=
+ github.com/bytedance/sonic/loader v0.1.1 h1:c+e5Pt1k/cy5wMveRDyk2X4B9hF4g7an8N3zCYjJFNM=
+ github.com/bytedance/sonic/loader v0.1.1/go.mod h1:ncP89zfokxS5LZrJxl5z0UJcsk4M4yY2JpfqGeCtNLU=
++github.com/cenkalti/backoff/v4 v4.2.1 h1:y4OZtCnogmCPw98Zjyt5a6+QwPLGkiQsYW5oUqylYbM=
++github.com/cenkalti/backoff/v4 v4.2.1/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
+ github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
+ github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
+ github.com/cloudwego/base64x v0.1.4 h1:jwCgWpFanWmN8xoIUHa2rtzmkd5J2plF/dnLS6Xd/0Y=
+@@ -56,6 +58,10 @@ github.com/goccy/go-json v0.10.2 h1:CrxCmQqYDkv1z7lO7Wbh2HN93uovUHgrECaO5ZrCXAU=
+ github.com/goccy/go-json v0.10.2/go.mod h1:6MelG93GURQebXPDq3khkgXZkazVtN9CRI+MGFi0w8I=
+ github.com/golang-jwt/jwt/v5 v5.2.2 h1:Rl4B7itRWVtYIHFrSNd7vhTiz9UpLdi6gZhZ3wEeDy8=
+ github.com/golang-jwt/jwt/v5 v5.2.2/go.mod h1:pqrtFR0X4osieyHYxtmOUWsAWrfe1Q5UVIyoH402zdk=
++github.com/golang/protobuf v1.5.0/go.mod h1:FsONVRAS9T7sI+LIUmWTfcYkHO4aIWwzhcaSAoJOfIk=
++github.com/golang/protobuf v1.5.3 h1:KhyjKVUg7Usr/dYsdSqoFveMYd5ko72D+zANwlG1mmg=
++github.com/golang/protobuf v1.5.3/go.mod h1:XVQd3VNwM+JqD3oG2Ue2ip4fOMUkwXdXDdiuN0vRsmY=
++github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+ github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
+ github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+ github.com/google/gofuzz v1.0.0/go.mod h1:dBl0BpW6vV/+mYPU4Po3pmUjxk6FQPldtuIdl/M65Eg=
+@@ -63,6 +69,8 @@ github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
+ github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
+ github.com/gopherjs/gopherjs v1.17.2 h1:fQnZVsXk8uxXIStYb0N4bGk7jeyTalG/wsZjQ25dO0g=
+ github.com/gopherjs/gopherjs v1.17.2/go.mod h1:pRRIvn/QzFLrKfvEz3qUuEhtE/zLCWfreZ6J5gM2i+k=
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0 h1:Wqo399gCIufwto+VfwCSvsnfGpF/w5E9CNxSwbpD6No=
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0/go.mod h1:qmOFXW2epJhM0qSnUUYpldc7gVz2KMQwJ/QYCDIa7XU=
+ github.com/h2non/gock v1.2.0 h1:K6ol8rfrRkUOefooBC8elXoaNGYkpp7y2qcxGG6BzUE=
+ github.com/h2non/gock v1.2.0/go.mod h1:tNhoxHYW2W42cYkYb1WqzdbYIieALC99kpYr7rH/BQk=
+ github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 h1:2VTzZjLZBgl62/EtslCrtky5vbi9dd7HrQPQIx6wqiw=
+@@ -145,16 +153,28 @@ github.com/urfave/cli/v2 v2.27.7 h1:bH59vdhbjLv3LAvIu6gd0usJHgoTTPhCFib8qqOwXYU=
+ github.com/urfave/cli/v2 v2.27.7/go.mod h1:CyNAG/xg+iAOg0N4MPGZqVmv2rCoP267496AOXUZjA4=
+ github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 h1:gEOO8jv9F4OT7lGCjxCBTO/36wtF6j2nSip77qHd4x4=
+ github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1/go.mod h1:Ohn+xnUBiLI6FVj/9LpzZWtj1/D6lUovWYBkxHVV3aM=
++go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0 h1:1f31+6grJmV3X4lxcEvUy13i5/kfDw1nJZwhd8mA4tg=
++go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0/go.mod h1:1P/02zM3OwkX9uki+Wmxw3a5GVb6KUXRsa7m7bOC9Fg=
+ go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0 h1:RtcvQ4iw3w9NBB5yRwgA4sSa82rfId7n4atVpvKx3bY=
+ go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0/go.mod h1:f/PbKbRd4cdUICWell6DmzvVJ7QrmBgFrRHjXmAXbK4=
+ go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0 h1:jq9TW8u3so/bN+JPT166wjOI6/vQPF6Xe7nMNIltagk=
+ go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0/go.mod h1:p8pYQP+m5XfbZm9fxtSKAbM6oIllS7s2AfxrChvc7iw=
++go.opentelemetry.io/contrib/propagators/b3 v1.24.0 h1:n4xwCdTx3pZqZs2CjS/CUZAs03y3dZcGhC/FepKtEUY=
++go.opentelemetry.io/contrib/propagators/b3 v1.24.0/go.mod h1:k5wRxKRU2uXx2F8uNJ4TaonuEO/V7/5xoz7kdsDACT8=
+ go.opentelemetry.io/otel v1.24.0 h1:0LAOdjNmQeSTzGBzduGe/rU4tZhMwL5rWgtp9Ku5Jfo=
+ go.opentelemetry.io/otel v1.24.0/go.mod h1:W7b9Ozg4nkF5tWI5zsXkaKKDjdVjpD4oAt9Qi/MArHo=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0 h1:t6wl9SPayj+c7lEIFgm4ooDBZVb01IhLB4InpomhRw8=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0/go.mod h1:iSDOcsnSA5INXzZtwaBPrKp/lWu/V14Dd+llD0oI2EA=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0 h1:Xw8U6u2f8DK2XAkGRFV7BBLENgnTGX9i4rQRxJf+/vs=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0/go.mod h1:6KW1Fm6R/s6Z3PGXwSJN2K4eT6wQB3vXX6CVnYX9NmM=
+ go.opentelemetry.io/otel/metric v1.24.0 h1:6EhoGWWK28x1fbpA4tYTOWBkPefTDQnb8WSGXlc88kI=
+ go.opentelemetry.io/otel/metric v1.24.0/go.mod h1:VYhLe1rFfxuTXLgj4CBiyz+9WYBA8pNGJgDcSFRKBco=
++go.opentelemetry.io/otel/sdk v1.24.0 h1:YMPPDNymmQN3ZgczicBY3B6sf9n62Dlj9pWD3ucgoDw=
++go.opentelemetry.io/otel/sdk v1.24.0/go.mod h1:KVrIYw6tEubO9E96HQpcmpTKDVn9gdv35HoYiQWGDFg=
+ go.opentelemetry.io/otel/trace v1.24.0 h1:CsKnnL4dUAr/0llH9FKuc698G04IrpWV0MQA/Y1YELI=
+ go.opentelemetry.io/otel/trace v1.24.0/go.mod h1:HPc3Xr/cOApsBI154IU0OI0HJexz+aw5uPdbs3UCjNU=
++go.opentelemetry.io/proto/otlp v1.1.0 h1:2Di21piLrCqJ3U3eXGCTPHE9R8Nh+0uglSnOyxikMeI=
++go.opentelemetry.io/proto/otlp v1.1.0/go.mod h1:GpBHCBWiqvVLDqmHZsoMM3C5ySeKTC7ej/RNTae6MdY=
+ go.uber.org/mock v0.4.0 h1:VcM4ZOtdbR4f6VXfiOpwpVJDL6lCReaZ6mw31wqh7KU=
+ go.uber.org/mock v0.4.0/go.mod h1:a6FSlNadKUHUa9IP5Vyt1zh4fC7uAwxMutEAscFbkZc=
+ golang.org/x/arch v0.0.0-20210923205945-b76863e36670/go.mod h1:5om86z9Hs0C8fWVUuoMHwpExlXzs5Tkyp9hOrfG7pp8=
+@@ -173,6 +193,17 @@ golang.org/x/sys v0.38.0 h1:3yZWxaJjBmCWXqhN1qh02AkOnCQ1poK6oF+a7xWL6Gc=
+ golang.org/x/sys v0.38.0/go.mod h1:OgkHotnGiDImocRcuBABYBEXf8A9a87e/uXjp9XT3ks=
+ golang.org/x/text v0.31.0 h1:aC8ghyu4JhP8VojJ2lEHBnochRno1sgL6nEi9WGFGMM=
+ golang.org/x/text v0.31.0/go.mod h1:tKRAlv61yKIjGGHX/4tP1LTbc13YSec1pxVEWXzfoeM=
++golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
++google.golang.org/genproto v0.0.0-20231212172506-995d672761c0 h1:YJ5pD9rF8o9Qtta0Cmy9rdBwkSjrTCT6XTiUQVOtIos=
++google.golang.org/genproto v0.0.0-20231212172506-995d672761c0/go.mod h1:l/k7rMz0vFTBPy+tFSGvXEd3z+BcoG1k7EHbqm+YBsY=
++google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917 h1:rcS6EyEaoCO52hQDupoSfrxI3R6C2Tq741is7X8OvnM=
++google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917/go.mod h1:CmlNWB9lSezaYELKS5Ym1r44VrrbPUa7JTvw+6MbpJ0=
++google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917 h1:6G8oQ016D88m1xAKljMlBOOGWDZkes4kMhgGFlf8WcQ=
++google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917/go.mod h1:xtjpI3tXFPP051KaWnhvxkiubL/6dJ18vLVf7q2pTOU=
++google.golang.org/grpc v1.61.1 h1:kLAiWrZs7YeDM6MumDe7m3y4aM6wacLzM1Y/wiLP9XY=
++google.golang.org/grpc v1.61.1/go.mod h1:VUbo7IFqmF1QtCAstipjG0GIoq49KvMe9+h1jFLBNJs=
++google.golang.org/protobuf v1.26.0-rc.1/go.mod h1:jlhhOSvTdKEhbULTjvd4ARK9grFBp09yW+WbY/TyQbw=
++google.golang.org/protobuf v1.26.0/go.mod h1:9q0QmTI4eRPtz6boOQmLYwt+qCgq0jsYwAQnmE0givc=
+ google.golang.org/protobuf v1.36.1 h1:yBPeRvTftaleIgM3PZ/WBIZ7XM/eEYAaEyCwvyjq/gk=
+ google.golang.org/protobuf v1.36.1/go.mod h1:9fA7Ob0pmnwhb644+1+CVWFRbNajQ6iRojtC/QF5bRE=
+ gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
+diff --git a/internal/context/sm_context.go b/internal/context/sm_context.go
+index f3e9cdef77d8f8593cf65c20652741f819d771fe..43575a7cf51f50134feea7126059ef25e5707de0 100644
+--- a/internal/context/sm_context.go
++++ b/internal/context/sm_context.go
+@@ -211,7 +211,7 @@ type SMContext struct {
+ 	UrrReports []UsageReport
+ 	// Independent bounded observational copy; charging still owns UrrReports.
+ 	OAMUsageReports []OAMUsageReport
+-	OAMUsageIndex uint64
++	OAMUsageIndex   uint64
+ 
+ 	// Charging Related
+ 	ChargingDataRef string
+diff --git a/internal/sbi/consumer/amf_service.go b/internal/sbi/consumer/amf_service.go
+index 0cbf3dcfc4c43d39b2ce80298aabb3c70ab3b6ea..6565b6d18b512cb0713a781d860f228d61b8da53 100644
+--- a/internal/sbi/consumer/amf_service.go
++++ b/internal/sbi/consumer/amf_service.go
+@@ -3,6 +3,7 @@ package consumer
+ import (
+ 	"context"
+ 	"fmt"
++	"github.com/free5gc/smf/internal/logger"
+ 	"sync"
+ 
+ 	"github.com/free5gc/openapi/amf/Communication"
+@@ -32,6 +33,13 @@ func (s *namfService) getCommunicationClient(uri string) *Communication.APIClien
+ 	configuration := Communication.NewConfiguration()
+ 	configuration.SetBasePath(uri)
+ 	configuration.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			configuration.SetHTTPClient(hc)
++		}
++	}
+ 	client = Communication.NewAPIClient(configuration)
+ 
+ 	s.CommunicationMu.RUnlock()
+diff --git a/internal/sbi/consumer/consumer.go b/internal/sbi/consumer/consumer.go
+index 6b9188b3039e798a6eb0d2bf6cea27b82f1799f5..f2209498c59170c41b3ff8dcf10291f07a6d473b 100644
+--- a/internal/sbi/consumer/consumer.go
++++ b/internal/sbi/consumer/consumer.go
+@@ -9,6 +9,7 @@ import (
+ 	"github.com/free5gc/openapi/smf/PDUSession"
+ 	"github.com/free5gc/openapi/udm/SubscriberDataManagement"
+ 	"github.com/free5gc/openapi/udm/UEContextManagement"
++	"github.com/free5gc/otelbootstrap"
+ 	smf_context "github.com/free5gc/smf/internal/context"
+ 	"github.com/free5gc/smf/pkg/app"
+ )
+@@ -79,3 +80,14 @@ func (c *Consumer) BSFAwarePCFSelection(smContext *smf_context.SMContext) error
+ func (c *Consumer) NotifyBSFBindingRelease(smContext *smf_context.SMContext) {
+ 	c.nbsfService.NotifyPCFBindingRelease(smContext)
+ }
++
++// Telemetry returns the tracing bootstrap of the owning NF, or nil when the NF
++// (e.g. a test double) does not provide one.
++func (c *Consumer) Telemetry() *otelbootstrap.Telemetry {
++	if p, ok := c.App.(interface {
++		Telemetry() *otelbootstrap.Telemetry
++	}); ok {
++		return p.Telemetry()
++	}
++	return nil
++}
+diff --git a/internal/sbi/consumer/pcf_service.go b/internal/sbi/consumer/pcf_service.go
+index f14923f9f3af46a5519c95f9b3f3b36b84112340..b0988285cc56a5ff04807236d4ee07bd1f804aea 100644
+--- a/internal/sbi/consumer/pcf_service.go
++++ b/internal/sbi/consumer/pcf_service.go
+@@ -1,7 +1,10 @@
+ package consumer
+ 
+ import (
++	"context"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
++	"github.com/free5gc/smf/internal/logger"
+ 	"net"
+ 	"regexp"
+ 	"strconv"
+@@ -41,6 +44,13 @@ func (s *npcfService) getSMPolicyControlClient(uri string) *SMPolicyControl.APIC
+ 	configuration := SMPolicyControl.NewConfiguration()
+ 	configuration.SetBasePath(uri)
+ 	configuration.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			configuration.SetHTTPClient(hc)
++		}
++	}
+ 	client = SMPolicyControl.NewAPIClient(configuration)
+ 
+ 	s.SMPolicyControlMu.RUnlock()
+@@ -51,7 +61,7 @@ func (s *npcfService) getSMPolicyControlClient(uri string) *SMPolicyControl.APIC
+ }
+ 
+ // SendSMPolicyAssociationCreate create the session management association to the PCF
+-func (s *npcfService) SendSMPolicyAssociationCreate(smContext *smf_context.SMContext) (
++func (s *npcfService) SendSMPolicyAssociationCreate(reqCtx context.Context, smContext *smf_context.SMContext) (
+ 	string, *models.SmPolicyDecision, error,
+ ) {
+ 	var client *SMPolicyControl.APIClient
+@@ -105,6 +115,7 @@ func (s *npcfService) SendSMPolicyAssociationCreate(smContext *smf_context.SMCon
+ 	if err != nil {
+ 		return "", nil, err
+ 	}
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, reqCtx)
+ 
+ 	var smPolicyID string
+ 	var smPolicyDecision *models.SmPolicyDecision
+diff --git a/internal/sbi/consumer/udm_service.go b/internal/sbi/consumer/udm_service.go
+index 1b119cc9bffd3302ed010485207fd1f98e6c5af2..d79938ea242cf9c7b476611d5ecd344c8f4a2732 100644
+--- a/internal/sbi/consumer/udm_service.go
++++ b/internal/sbi/consumer/udm_service.go
+@@ -41,6 +41,13 @@ func (s *nudmService) getSubscribeDataManagementClient(uri string) *SubscriberDa
+ 	configuration := SubscriberDataManagement.NewConfiguration()
+ 	configuration.SetBasePath(uri)
+ 	configuration.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			configuration.SetHTTPClient(hc)
++		}
++	}
+ 	client = SubscriberDataManagement.NewAPIClient(configuration)
+ 
+ 	s.SubscriberDataManagementMu.RUnlock()
+@@ -64,6 +71,13 @@ func (s *nudmService) getUEContextManagementClient(uri string) *UEContextManagem
+ 	configuration := UEContextManagement.NewConfiguration()
+ 	configuration.SetBasePath(uri)
+ 	configuration.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			configuration.SetHTTPClient(hc)
++		}
++	}
+ 	client = UEContextManagement.NewAPIClient(configuration)
+ 
+ 	s.UEContextManagementMu.RUnlock()
+diff --git a/internal/sbi/processor/datapath.go b/internal/sbi/processor/datapath.go
+index 18397709d96e38eba557d42cde1d8736589f0dff..fb982eb071d0bdf0cbaf3b562ed09cb4a8acd53a 100644
+--- a/internal/sbi/processor/datapath.go
++++ b/internal/sbi/processor/datapath.go
+@@ -1,7 +1,12 @@
+ package processor
+ 
+ import (
++	"context"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
++	"go.opentelemetry.io/otel/attribute"
++	"go.opentelemetry.io/otel/codes"
++	"go.opentelemetry.io/otel/trace"
+ 
+ 	"github.com/free5gc/nas/nasMessage"
+ 	"github.com/free5gc/openapi/models"
+@@ -32,6 +37,7 @@ type SendPfcpResult struct {
+ // It returns after all PFCP response have been returned or timed out,
+ // and before sending N1N2MessageTransfer request if it is needed.
+ func ActivateUPFSession(
++	traceCtx context.Context,
+ 	smContext *smf_context.SMContext,
+ 	notifyUeHander func(*smf_context.SMContext, bool),
+ ) {
+@@ -97,7 +103,7 @@ func ActivateUPFSession(
+ 			"%d URRs (aggregated IDs: %v)", ip, len(pfcp.pdrList), len(pfcp.farList), len(pfcp.urrList), urrIds)
+ 		sessionContext, exist := smContext.PFCPContext[ip]
+ 		if !exist || sessionContext.RemoteSEID == 0 {
+-			go establishPfcpSession(smContext, pfcp, resChan)
++			go establishPfcpSession(traceCtx, smContext, pfcp, resChan)
+ 		} else {
+ 			go modifyExistingPfcpSession(smContext, pfcp, resChan, "")
+ 		}
+@@ -129,39 +135,94 @@ func QueryReport(smContext *smf_context.SMContext, upf *smf_context.UPF,
+ 	}
+ }
+ 
+-func establishPfcpSession(smContext *smf_context.SMContext,
++// PFCP outcome values of the pfcp.session_establishment span.
++const (
++	pfcpOutcomeAccepted = "accepted"
++	pfcpOutcomeRejected = "rejected"
++	pfcpOutcomeError    = "error"
++)
++
++// pfcpEstablishmentSender is the PFCP transport used by establishPfcpSession
++// (replaced in unit tests).
++var pfcpEstablishmentSender = pfcp_message.SendPfcpSessionEstablishmentRequest
++
++// startPfcpSpan starts the manual client span of a PFCP Session Establishment.
++// The tracer comes from the TracerProvider of the parent span (the NF provider
++// is explicit, not global). Without a valid parent no span is created, so a
++// detached PFCP procedure never becomes an unrelated root trace.
++func startPfcpSpan(ctx context.Context) (context.Context, trace.Span) {
++	parent := trace.SpanFromContext(ctx)
++	if !parent.SpanContext().IsValid() {
++		return ctx, parent
++	}
++	return parent.TracerProvider().Tracer("github.com/free5gc/smf/pfcp").Start(ctx,
++		"pfcp.session_establishment",
++		trace.WithSpanKind(trace.SpanKindClient),
++		trace.WithAttributes(
++			attribute.String("network.protocol.name", "pfcp"),
++			attribute.String("network.transport", "udp"),
++			attribute.String("pfcp.message.type", "session_establishment"),
++		))
++}
++
++func finishPfcpSpan(span trace.Span, outcome string, err error) {
++	span.SetAttributes(attribute.String("pfcp.outcome", outcome))
++	if outcome != pfcpOutcomeAccepted {
++		if err == nil {
++			err = fmt.Errorf("PFCP session establishment %s", outcome)
++		}
++		span.RecordError(err)
++		span.SetStatus(codes.Error, err.Error())
++	}
++	span.End()
++}
++
++func establishPfcpSession(traceCtx context.Context,
++	smContext *smf_context.SMContext,
+ 	state *PFCPState,
+ 	resCh chan<- SendPfcpResult,
+ ) {
++	_, span := startPfcpSpan(traceCtx)
++	// the span always ends, also if the transport code panics
++	ended := false
++	defer func() {
++		if !ended {
++			finishPfcpSpan(span, pfcpOutcomeError, fmt.Errorf("panic in PFCP session establishment"))
++		}
++	}()
++
++	result, outcome, spanErr := sendPfcpEstablishment(smContext, state)
++	finishPfcpSpan(span, outcome, spanErr)
++	ended = true
++	resCh <- result
++}
++
++func sendPfcpEstablishment(smContext *smf_context.SMContext,
++	state *PFCPState,
++) (SendPfcpResult, string, error) {
+ 	logger.PduSessLog.Infoln("Sending PFCP Session Establishment Request")
+ 
+-	rcvMsg, err := pfcp_message.SendPfcpSessionEstablishmentRequest(
++	rcvMsg, err := pfcpEstablishmentSender(
+ 		state.upf, smContext, state.pdrList, state.farList, state.barList, state.qerList, state.urrList)
+ 	if err != nil {
+ 		logger.PduSessLog.Warnf("Sending PFCP Session Establishment Request error: %+v", err)
+-		resCh <- SendPfcpResult{
+-			Status: smf_context.SessionEstablishFailed,
+-			Err:    err,
+-		}
+-		return
++		return SendPfcpResult{Status: smf_context.SessionEstablishFailed, Err: err}, pfcpOutcomeError, err
+ 	}
+ 
+-	rsp := rcvMsg.PfcpMessage.Body.(pfcp.PFCPSessionEstablishmentResponse)
++	rsp, ok := rcvMsg.PfcpMessage.Body.(pfcp.PFCPSessionEstablishmentResponse)
++	if !ok {
++		err = fmt.Errorf("unexpected PFCP response body %T", rcvMsg.PfcpMessage.Body)
++		return SendPfcpResult{Status: smf_context.SessionEstablishFailed, Err: err}, pfcpOutcomeError, err
++	}
+ 	if rsp.Cause == nil {
+ 		logger.PduSessLog.Errorf("PFCP Session Establishment Response missing Cause")
+-		resCh <- SendPfcpResult{
+-			Status: smf_context.SessionEstablishFailed,
+-			Err:    fmt.Errorf("missing Cause in PFCP Session Establishment Response"),
+-		}
+-		return
++		err = fmt.Errorf("missing Cause in PFCP Session Establishment Response")
++		return SendPfcpResult{Status: smf_context.SessionEstablishFailed, Err: err}, pfcpOutcomeError, err
+ 	}
+ 	if rsp.NodeID == nil {
+ 		logger.PduSessLog.Errorf("PFCP Session Establishment Response missing NodeID")
+-		resCh <- SendPfcpResult{
+-			Status: smf_context.SessionEstablishFailed,
+-			Err:    fmt.Errorf("missing NodeID in PFCP Session Establishment Response"),
+-		}
+-		return
++		err = fmt.Errorf("missing NodeID in PFCP Session Establishment Response")
++		return SendPfcpResult{Status: smf_context.SessionEstablishFailed, Err: err}, pfcpOutcomeError, err
+ 	}
+ 	if rsp.UPFSEID != nil {
+ 		NodeIDtoIP := rsp.NodeID.ResolveNodeIdToIp().String()
+@@ -171,17 +232,11 @@ func establishPfcpSession(smContext *smf_context.SMContext,
+ 
+ 	if rsp.Cause.CauseValue == pfcpType.CauseRequestAccepted {
+ 		logger.PduSessLog.Infoln("Received PFCP Session Establishment Accepted Response")
+-		resCh <- SendPfcpResult{
+-			Status: smf_context.SessionEstablishSuccess,
+-			RcvMsg: rcvMsg,
+-		}
+-	} else {
+-		logger.PduSessLog.Infoln("Received PFCP Session Establishment Not Accepted Response")
+-		resCh <- SendPfcpResult{
+-			Status: smf_context.SessionEstablishFailed,
+-			Err:    fmt.Errorf("cause[%d] if not request accepted", rsp.Cause.CauseValue),
+-		}
++		return SendPfcpResult{Status: smf_context.SessionEstablishSuccess, RcvMsg: rcvMsg}, pfcpOutcomeAccepted, nil
+ 	}
++	logger.PduSessLog.Infoln("Received PFCP Session Establishment Not Accepted Response")
++	err = fmt.Errorf("cause[%d] if not request accepted", rsp.Cause.CauseValue)
++	return SendPfcpResult{Status: smf_context.SessionEstablishFailed, Err: err}, pfcpOutcomeRejected, err
+ }
+ 
+ func modifyExistingPfcpSession(
+@@ -247,7 +302,7 @@ func waitAllPfcpRsp(
+ 	}
+ }
+ 
+-func (p *Processor) EstHandler(isDone <-chan struct{},
++func (p *Processor) EstHandler(traceCtx context.Context, isDone <-chan struct{},
+ 	smContext *smf_context.SMContext, success bool,
+ ) {
+ 	// Waiting for Create SMContext Request completed
+@@ -255,10 +310,10 @@ func (p *Processor) EstHandler(isDone <-chan struct{},
+ 		<-isDone
+ 	}
+ 	if success {
+-		p.sendPDUSessionEstablishmentAccept(smContext)
++		p.sendPDUSessionEstablishmentAccept(traceCtx, smContext)
+ 	} else {
+ 		// TODO: set appropriate 5GSM cause according to PFCP cause value
+-		p.sendPDUSessionEstablishmentReject(smContext, nasMessage.Cause5GSMNetworkFailure)
++		p.sendPDUSessionEstablishmentReject(traceCtx, smContext, nasMessage.Cause5GSMNetworkFailure)
+ 	}
+ }
+ 
+@@ -266,6 +321,7 @@ func ModHandler(smContext *smf_context.SMContext, success bool) {
+ }
+ 
+ func (p *Processor) sendPDUSessionEstablishmentReject(
++	traceCtx context.Context,
+ 	smContext *smf_context.SMContext,
+ 	nasErrorCause uint8,
+ ) {
+@@ -294,6 +350,7 @@ func (p *Processor) sendPDUSessionEstablishmentReject(
+ 		logger.PduSessLog.Warnf("Get NAMF_COMM context failed: %s", errToken)
+ 		return
+ 	}
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, traceCtx)
+ 	rspData, err := p.Consumer().
+ 		N1N2MessageTransfer(ctx, smContext.Supi, n1n2Request, smContext.CommunicationClientApiPrefix)
+ 	if err != nil || rspData == nil {
+@@ -308,6 +365,7 @@ func (p *Processor) sendPDUSessionEstablishmentReject(
+ }
+ 
+ func (p *Processor) sendPDUSessionEstablishmentAccept(
++	traceCtx context.Context,
+ 	smContext *smf_context.SMContext,
+ ) {
+ 	smNasBuf, err := smf_context.BuildGSMPDUSessionEstablishmentAccept(smContext)
+@@ -352,6 +410,7 @@ func (p *Processor) sendPDUSessionEstablishmentAccept(
+ 		logger.PduSessLog.Warnf("Get NAMF_COMM context failed: %s", err)
+ 		return
+ 	}
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, traceCtx)
+ 
+ 	rspData, err := p.Consumer().
+ 		N1N2MessageTransfer(ctx, smContext.Supi, n1n2Request, smContext.CommunicationClientApiPrefix)
+diff --git a/internal/sbi/processor/datapath_tracing_test.go b/internal/sbi/processor/datapath_tracing_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..486262fb92a5b9d53470738be526d54a8ffecf82
+--- /dev/null
++++ b/internal/sbi/processor/datapath_tracing_test.go
+@@ -0,0 +1,212 @@
++package processor
++
++import (
++	"context"
++	"errors"
++	"net"
++	"testing"
++
++	"go.opentelemetry.io/otel/attribute"
++	"go.opentelemetry.io/otel/codes"
++	sdktrace "go.opentelemetry.io/otel/sdk/trace"
++	"go.opentelemetry.io/otel/sdk/trace/tracetest"
++	"go.opentelemetry.io/otel/trace"
++
++	"github.com/free5gc/otelbootstrap"
++	"github.com/free5gc/pfcp"
++	"github.com/free5gc/pfcp/pfcpType"
++	"github.com/free5gc/pfcp/pfcpUdp"
++	smf_context "github.com/free5gc/smf/internal/context"
++)
++
++func pfcpResponse(cause uint8, withCause, withNode bool) *pfcpUdp.Message {
++	rsp := pfcp.PFCPSessionEstablishmentResponse{}
++	if withCause {
++		rsp.Cause = &pfcpType.Cause{CauseValue: cause}
++	}
++	if withNode {
++		rsp.NodeID = &pfcpType.NodeID{NodeIdType: pfcpType.NodeIdTypeIpv4Address, IP: net.IPv4(10, 0, 0, 1)}
++	}
++	return &pfcpUdp.Message{PfcpMessage: &pfcp.Message{Body: rsp}}
++}
++
++// runEstablish executes establishPfcpSession under a parent span and returns
++// the parent span, the recorded spans and the result sent on the channel.
++func runEstablish(t *testing.T, sender func() (*pfcpUdp.Message, error), withParent bool) (
++	trace.Span, *tracetest.SpanRecorder, SendPfcpResult,
++) {
++	t.Helper()
++	rec := tracetest.NewSpanRecorder()
++	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(rec), sdktrace.WithSampler(sdktrace.AlwaysSample()))
++
++	orig := pfcpEstablishmentSender
++	pfcpEstablishmentSender = func(*smf_context.UPF, *smf_context.SMContext, []*smf_context.PDR,
++		[]*smf_context.FAR, []*smf_context.BAR, []*smf_context.QER, []*smf_context.URR,
++	) (*pfcpUdp.Message, error) {
++		return sender()
++	}
++	t.Cleanup(func() { pfcpEstablishmentSender = orig })
++
++	var parent trace.Span
++	reqCtx := context.Background()
++	if withParent {
++		reqCtx, parent = tp.Tracer("test").Start(reqCtx, "POST /nsmf-pdusession/v1/sm-contexts", trace.WithSpanKind(trace.SpanKindServer))
++	}
++	// what HandlePDUSessionSMContextCreate hands to the goroutine
++	traceCtx := otelbootstrap.DetachedTraceContext(reqCtx)
++
++	ch := make(chan SendPfcpResult, 1)
++	establishPfcpSession(traceCtx, &smf_context.SMContext{}, &PFCPState{}, ch)
++	res := <-ch
++	if withParent {
++		parent.End()
++	}
++	return parent, rec, res
++}
++
++func pfcpSpan(t *testing.T, rec *tracetest.SpanRecorder) sdktrace.ReadOnlySpan {
++	t.Helper()
++	for _, s := range rec.Ended() {
++		if s.Name() == "pfcp.session_establishment" {
++			return s
++		}
++	}
++	t.Fatal("pfcp.session_establishment span not found")
++	return nil
++}
++
++func attrs(s sdktrace.ReadOnlySpan) map[string]string {
++	m := map[string]string{}
++	for _, kv := range s.Attributes() {
++		if kv.Value.Type() == attribute.STRING {
++			m[string(kv.Key)] = kv.Value.AsString()
++		}
++	}
++	return m
++}
++
++func checkCommon(t *testing.T, parent trace.Span, s sdktrace.ReadOnlySpan, outcome string) {
++	t.Helper()
++	if s.SpanKind() != trace.SpanKindClient {
++		t.Fatalf("span kind = %v", s.SpanKind())
++	}
++	if s.SpanContext().TraceID() != parent.SpanContext().TraceID() {
++		t.Fatal("pfcp span must keep the PDU session trace id")
++	}
++	if s.Parent().SpanID() != parent.SpanContext().SpanID() {
++		t.Fatal("pfcp span parent must be the request span")
++	}
++	a := attrs(s)
++	want := map[string]string{
++		"network.protocol.name": "pfcp", "network.transport": "udp",
++		"pfcp.message.type": "session_establishment", "pfcp.outcome": outcome,
++	}
++	for k, v := range want {
++		if a[k] != v {
++			t.Fatalf("attribute %s = %q, want %q", k, a[k], v)
++		}
++	}
++}
++
++func hasException(s sdktrace.ReadOnlySpan) bool {
++	for _, e := range s.Events() {
++		if e.Name == "exception" {
++			return true
++		}
++	}
++	return false
++}
++
++func TestPfcpSpanAccepted(t *testing.T) {
++	parent, rec, res := runEstablish(t, func() (*pfcpUdp.Message, error) {
++		return pfcpResponse(pfcpType.CauseRequestAccepted, true, true), nil
++	}, true)
++	if res.Status != smf_context.SessionEstablishSuccess || res.Err != nil {
++		t.Fatalf("unexpected result %+v", res)
++	}
++	s := pfcpSpan(t, rec)
++	checkCommon(t, parent, s, "accepted")
++	if s.Status().Code == codes.Error || hasException(s) {
++		t.Fatal("accepted must not be an error span")
++	}
++}
++
++func TestPfcpSpanRejected(t *testing.T) {
++	parent, rec, res := runEstablish(t, func() (*pfcpUdp.Message, error) {
++		return pfcpResponse(pfcpType.CauseRequestRejected, true, true), nil
++	}, true)
++	if res.Status != smf_context.SessionEstablishFailed || res.Err == nil {
++		t.Fatalf("unexpected result %+v", res)
++	}
++	s := pfcpSpan(t, rec)
++	checkCommon(t, parent, s, "rejected")
++	if s.Status().Code != codes.Error || !hasException(s) {
++		t.Fatal("rejected must set Error status and record the exception")
++	}
++}
++
++func TestPfcpSpanTransportError(t *testing.T) {
++	parent, rec, res := runEstablish(t, func() (*pfcpUdp.Message, error) {
++		return nil, errors.New("pfcp timeout")
++	}, true)
++	if res.Status != smf_context.SessionEstablishFailed || res.Err == nil {
++		t.Fatalf("unexpected result %+v", res)
++	}
++	s := pfcpSpan(t, rec)
++	checkCommon(t, parent, s, "error")
++	if s.Status().Code != codes.Error || !hasException(s) {
++		t.Fatal("error must set Error status and record the exception")
++	}
++}
++
++func TestPfcpSpanMalformedResponses(t *testing.T) {
++	for name, msg := range map[string]*pfcpUdp.Message{
++		"missing cause":  pfcpResponse(0, false, true),
++		"missing nodeid": pfcpResponse(pfcpType.CauseRequestAccepted, true, false),
++		"wrong body":     {PfcpMessage: &pfcp.Message{Body: pfcp.PFCPSessionDeletionResponse{}}},
++	} {
++		msg := msg
++		t.Run(name, func(t *testing.T) {
++			parent, rec, res := runEstablish(t, func() (*pfcpUdp.Message, error) { return msg, nil }, true)
++			if res.Status != smf_context.SessionEstablishFailed || res.Err == nil {
++				t.Fatalf("unexpected result %+v", res)
++			}
++			s := pfcpSpan(t, rec)
++			checkCommon(t, parent, s, "error")
++			if s.Status().Code != codes.Error {
++				t.Fatal("expected Error status")
++			}
++		})
++	}
++}
++
++func TestPfcpSpanNotCreatedWithoutParent(t *testing.T) {
++	_, rec, res := runEstablish(t, func() (*pfcpUdp.Message, error) {
++		return pfcpResponse(pfcpType.CauseRequestAccepted, true, true), nil
++	}, false)
++	if res.Status != smf_context.SessionEstablishSuccess {
++		t.Fatalf("PFCP behaviour must not depend on tracing: %+v", res)
++	}
++	if len(rec.Ended()) != 0 {
++		t.Fatal("no root trace may be created without a valid parent span")
++	}
++}
++
++func TestPfcpSpanSurvivesRequestCancellation(t *testing.T) {
++	rec := tracetest.NewSpanRecorder()
++	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(rec))
++	reqCtx, cancel := context.WithCancel(context.Background())
++	reqCtx, parent := tp.Tracer("t").Start(reqCtx, "req")
++	traceCtx := otelbootstrap.DetachedTraceContext(reqCtx)
++	cancel() // the 201 has been sent, the HTTP request context is gone
++	parent.End()
++	if traceCtx.Err() != nil {
++		t.Fatal("detached context must not inherit cancellation")
++	}
++	_, span := startPfcpSpan(traceCtx)
++	finishPfcpSpan(span, pfcpOutcomeAccepted, nil)
++	s := pfcpSpan(t, rec)
++	if s.Parent().SpanID() != parent.SpanContext().SpanID() {
++		t.Fatal("parent lost after cancellation")
++	}
++}
+diff --git a/internal/sbi/processor/notifier.go b/internal/sbi/processor/notifier.go
+index 189ac7e7c74c1ca8f9b1506068858b7460c21f2f..c9baf684d10a4acc95300f176780eba4f9a918bd 100644
+--- a/internal/sbi/processor/notifier.go
++++ b/internal/sbi/processor/notifier.go
+@@ -1,6 +1,7 @@
+ package processor
+ 
+ import (
++	"context"
+ 	"fmt"
+ 	"net/http"
+ 
+@@ -127,7 +128,7 @@ func (p *Processor) HandleSMPolicyUpdateNotify(
+ 
+ 	smContext.SendUpPathChgNotification("EARLY", SendUpPathChgEventExposureNotification)
+ 
+-	ActivateUPFSession(smContext, nil)
++	ActivateUPFSession(context.Background(), smContext, nil)
+ 
+ 	smContext.SendUpPathChgNotification("LATE", SendUpPathChgEventExposureNotification)
+ 
+diff --git a/internal/sbi/processor/pdu_session.go b/internal/sbi/processor/pdu_session.go
+index 8f7770ad6651f327724108e12d0ca80284a1573c..29517d931f52a2897a52f96285dfda5c8476956b 100644
+--- a/internal/sbi/processor/pdu_session.go
++++ b/internal/sbi/processor/pdu_session.go
+@@ -4,6 +4,7 @@ import (
+ 	"encoding/hex"
+ 	"errors"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
+ 	"net"
+ 	"net/http"
+ 	"reflect"
+@@ -136,6 +137,8 @@ func (p *Processor) HandlePDUSessionSMContextCreate(
+ 		smContext.Log.Errorf("Get Token Context Error[%v]", oauthErr)
+ 		return
+ 	}
++	// keep the OAuth values of the token context but join the request trace
++	ctx = otelbootstrap.ContextWithParentTrace(ctx, otelbootstrap.RequestContext(c))
+ 
+ 	if sessSubData, err := p.Consumer().
+ 		GetSmData(ctx, smContext.Supi, smDataParams); err != nil {
+@@ -217,7 +220,7 @@ func (p *Processor) HandlePDUSessionSMContextCreate(
+ 		}
+ 	}
+ 
+-	smPolicyID, smPolicyDecision, err := p.Consumer().SendSMPolicyAssociationCreate(smContext)
++	smPolicyID, smPolicyDecision, err := p.Consumer().SendSMPolicyAssociationCreate(otelbootstrap.RequestContext(c), smContext)
+ 	if err != nil {
+ 		if openapiError, ok := err.(openapi.GenericOpenAPIError); ok {
+ 			switch errModel := openapiError.Model().(type) {
+@@ -289,16 +292,19 @@ func (p *Processor) HandlePDUSessionSMContextCreate(
+ 	// generate goroutine to handle PFCP and
+ 	// reply PDUSessionSMContextCreate rsp immediately
+ 	needUnlock = false
++	// The request context is cancelled as soon as the 201 is sent, so the
++	// asynchronous PFCP/N1N2 work only keeps the parent span and baggage.
++	traceCtx := otelbootstrap.DetachedTraceContext(otelbootstrap.RequestContext(c))
+ 	go func() {
+ 		defer smContext.SMLock.Unlock()
+ 
+ 		smContext.SendUpPathChgNotification("EARLY", SendUpPathChgEventExposureNotification)
+ 
+ 		handler := func(smContext *smf_context.SMContext, success bool) {
+-			p.EstHandler(isDone, smContext, success)
++			p.EstHandler(traceCtx, isDone, smContext, success)
+ 		}
+ 
+-		ActivateUPFSession(smContext, handler)
++		ActivateUPFSession(traceCtx, smContext, handler)
+ 
+ 		smContext.SendUpPathChgNotification("LATE", SendUpPathChgEventExposureNotification)
+ 
+diff --git a/internal/sbi/processor/ulcl_procedure.go b/internal/sbi/processor/ulcl_procedure.go
+index 7b592567b327387c795930267db26930a0cf750e..ccff6b3da12b8f9f816f6ff6a9f5f3d04302db69 100644
+--- a/internal/sbi/processor/ulcl_procedure.go
++++ b/internal/sbi/processor/ulcl_procedure.go
+@@ -1,6 +1,7 @@
+ package processor
+ 
+ import (
++	stdcontext "context"
+ 	"fmt"
+ 	"net"
+ 	"reflect"
+@@ -119,7 +120,7 @@ func (p *Processor) EstablishPSA2(smContext *context.SMContext) {
+ 
+ 			sessionContext, exist := smContext.PFCPContext[node.GetNodeIP()]
+ 			if !exist || sessionContext.RemoteSEID == 0 {
+-				go establishPfcpSession(smContext, pfcpState, resChan)
++				go establishPfcpSession(stdcontext.Background(), smContext, pfcpState, resChan)
+ 			} else {
+ 				go modifyExistingPfcpSession(smContext, pfcpState, resChan, "")
+ 			}
+diff --git a/internal/sbi/server.go b/internal/sbi/server.go
+index ef964130c5f24996a91f6404bddff4f8a6bccd86..4baa12eefd2116106d9d1aa7ad21f8d4299e58f8 100644
+--- a/internal/sbi/server.go
++++ b/internal/sbi/server.go
+@@ -3,6 +3,7 @@ package sbi
+ import (
+ 	"context"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
+ 	"net/http"
+ 	"runtime/debug"
+ 	"sync"
+@@ -30,6 +31,7 @@ const (
+ 
+ type ServerSmf interface {
+ 	app.App
++	Telemetry() *otelbootstrap.Telemetry
+ 
+ 	Consumer() *consumer.Consumer
+ 	Processor() *processor.Processor
+@@ -70,6 +72,9 @@ func NewServer(smf ServerSmf, tlsKeyLogPath string) (*Server, error) {
+ func newRouter(s *Server) *gin.Engine {
+ 	router := logger_util.NewGinWithLogrus(logger.GinLog)
+ 
++	if t := s.Telemetry(); t != nil {
++		router.Use(t.GinMiddleware())
++	}
+ 	router.Use(metrics.InboundMetrics())
+ 	smfCallbackGroup := router.Group(factory.SmfCallbackUriPrefix)
+ 	smPolicyCallbackAuthCheck := util_oauth.NewRouterAuthorizationCheck(models.ServiceName_NPCF_SMPOLICYCONTROL)
+diff --git a/pkg/service/init.go b/pkg/service/init.go
+index a0b1fa46b663cfab0a998427b3ab49cfb57ecce5..15dd7f6ffa81c55cc1ad74226d560a06bd539c53 100644
+--- a/pkg/service/init.go
++++ b/pkg/service/init.go
+@@ -2,10 +2,12 @@ package service
+ 
+ import (
+ 	"context"
++	"github.com/free5gc/otelbootstrap"
+ 	"io"
+ 	"os"
+ 	"runtime/debug"
+ 	"sync"
++	"time"
+ 
+ 	"github.com/prometheus/client_golang/prometheus"
+ 	"github.com/sirupsen/logrus"
+@@ -35,10 +37,11 @@ var SMF SmfAppInterface
+ type SmfApp struct {
+ 	SmfAppInterface
+ 
+-	cfg    *factory.Config
+-	smfCtx *smf_context.SMFContext
+-	ctx    context.Context
+-	cancel context.CancelFunc
++	cfg       *factory.Config
++	telemetry *otelbootstrap.Telemetry
++	smfCtx    *smf_context.SMFContext
++	ctx       context.Context
++	cancel    context.CancelFunc
+ 
+ 	sbiServer     *sbi.Server
+ 	metricsServer *metrics.Server
+@@ -70,6 +73,13 @@ func NewApp(
+ 	smf.SetLogLevel(cfg.GetLogLevel())
+ 	smf.SetReportCaller(cfg.GetLogReportCaller())
+ 
++	telemetry, telErr := otelbootstrap.New(ctx, "free5gc-smf")
++	if telErr != nil {
++		logger.InitLog.Warnf("OpenTelemetry tracing disabled: %v", telErr)
++	} else {
++		smf.telemetry = telemetry
++	}
++
+ 	// Initialize consumer
+ 	consumer, err := consumer.NewConsumer(smf)
+ 	if err != nil {
+@@ -234,6 +244,7 @@ func (a *SmfApp) Terminate() {
+ 
+ func (a *SmfApp) terminateProcedure() {
+ 	logger.MainLog.Infof("Terminating SMF...")
++	defer a.shutdownTelemetry()
+ 	a.pfcpTerminate()
+ 	// deregister with NRF
+ 	err := a.Consumer().SendDeregisterNFInstance()
+@@ -266,3 +277,19 @@ func (a *SmfApp) WaitRoutineStopped() {
+ 	a.wg.Wait()
+ 	logger.MainLog.Infof("SMF App is terminated")
+ }
++
++// Telemetry returns the tracing bootstrap of this NF (nil when disabled).
++func (a *SmfApp) Telemetry() *otelbootstrap.Telemetry {
++	return a.telemetry
++}
++
++func (a *SmfApp) shutdownTelemetry() {
++	if a.telemetry == nil {
++		return
++	}
++	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
++	defer cancel()
++	if err := a.telemetry.Shutdown(ctx); err != nil {
++		logger.MainLog.Warnf("OpenTelemetry shutdown: %v", err)
++	}
++}

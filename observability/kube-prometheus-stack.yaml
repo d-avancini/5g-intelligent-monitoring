@@ -1,0 +1,72 @@
+alertmanager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+grafana:
+  # readOnlyRootFilesystem (chart default) makes Grafana's plugin
+  # backgroundinstaller fail while trying to self-update bundled plugins
+  # (e.g. loki) at every startup; the failed write kills the plugin's already
+  # -running process, breaking every Loki panel until next restart with no
+  # further explanation. Disabling preinstall leaves the plugins already
+  # baked into the image (loki, prometheus, ...) untouched and registered.
+  env:
+    GF_PLUGINS_PREINSTALL_DISABLED: "true"
+  persistence:
+    enabled: true
+    size: 2Gi
+  service:
+    type: NodePort
+    nodePort: 30301
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki-gateway.observability.svc.cluster.local
+    - name: Tempo
+      type: tempo
+      uid: tempo
+      access: proxy
+      url: http://tempo.observability.svc.cluster.local:3200
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: loki
+        nodeGraph:
+          enabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: observability
+      # Route ConfigMaps into Grafana folders by their grafana_folder annotation
+      # instead of one flat list. The stack's own bundled dashboards don't carry
+      # this annotation by default, so scripts/start.sh sets it via
+      # `kubectl annotate` right after the Helm upgrade (idempotent, survives a
+      # full chart reinstall).
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    # Accepts the span-metrics counters/histogram alloy-traces pushes (observability/alloy-traces.alloy,
+    # observability/README.md): additive only, does not affect any existing scrape config, rule or dashboard.
+    enableRemoteWriteReceiver: true
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 8Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi

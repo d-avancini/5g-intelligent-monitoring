@@ -1,0 +1,119 @@
+diff -ruN a/pcf/internal/context/ue.go b/pcf/internal/context/ue.go
+--- a/pcf/internal/context/ue.go	2026-09-05 17:31:01.586933425 +0200
++++ b/pcf/internal/context/ue.go	2026-10-27 16:23:50.542173670 +0100
+@@ -6,6 +6,7 @@
+ 	"reflect"
+ 	"strconv"
+ 	"strings"
++	"sync/atomic"
+ 
+ 	"github.com/free5gc/openapi/models"
+ 	"github.com/free5gc/pcf/internal/logger"
+@@ -68,7 +69,13 @@
+ 	PcfUe *UeContext
+ }
+ 
++// steering compat (docs/traffic-steering.md): creation order of the SM policy associations. After an SMF restart the PCF keeps
++// the associations of the lost sessions and the UE pool hands out the same addresses again, so a stale association can match
++// the binding identifiers (UE address, DNN, S-NSSAI) of the current one; the binding then takes the most recent match.
++var smPolicySeq uint64
++
+ type UeSmPolicyData struct {
++	createdSeq uint64
+ 	// PduSessionId    int32
+ 	// DNN             string
+ 	// NotificationUri string
+@@ -138,7 +145,7 @@
+ 	if smData == nil {
+ 		return nil
+ 	}
+-	data := UeSmPolicyData{}
++	data := UeSmPolicyData{createdSeq: atomic.AddUint64(&smPolicySeq, 1)}
+ 	data.PolicyContext = &request
+ 	// data.DNN = request.Dnn
+ 	// data.Snssai = *request.SliceInfo
+@@ -469,6 +476,7 @@
+ func (ue *UeContext) SMPolicyFindByIdentifiersIpv4(
+ 	v4 string, sNssai *models.Snssai, dnn string, ipDomain string,
+ ) *UeSmPolicyData {
++	var newest *UeSmPolicyData
+ 	for _, smPolicy := range ue.SmPolicyData {
+ 		policyContext := smPolicy.PolicyContext
+ 		if policyContext.Ipv4Address == v4 {
+@@ -481,14 +489,18 @@
+ 			if sNssai != nil && !reflect.DeepEqual(sNssai, policyContext.SliceInfo) {
+ 				continue
+ 			}
+-			return smPolicy
++			// steering compat: the most recent matching association, never a random one among stale ones
++			if newest == nil || smPolicy.createdSeq > newest.createdSeq {
++				newest = smPolicy
++			}
+ 		}
+ 	}
+-	return nil
++	return newest
+ }
+ 
+ // returns SM Policy by IPv6
+ func (ue *UeContext) SMPolicyFindByIdentifiersIpv6(v6 string, sNssai *models.Snssai, dnn string) *UeSmPolicyData {
++	var newest *UeSmPolicyData
+ 	for _, smPolicy := range ue.SmPolicyData {
+ 		policyContext := smPolicy.PolicyContext
+ 		if policyContext.Ipv6AddressPrefix == v6 {
+@@ -498,10 +510,13 @@
+ 			if sNssai != nil && !reflect.DeepEqual(sNssai, policyContext.SliceInfo) {
+ 				continue
+ 			}
+-			return smPolicy
++			// steering compat: the most recent matching association (see smPolicySeq)
++			if newest == nil || smPolicy.createdSeq > newest.createdSeq {
++				newest = smPolicy
++			}
+ 		}
+ 	}
+-	return nil
++	return newest
+ }
+ 
+ // AppSessionIdStore -
+diff -ruN a/pcf/internal/context/ue_steer_test.go b/pcf/internal/context/ue_steer_test.go
+--- a/pcf/internal/context/ue_steer_test.go	1970-01-01 01:00:00.000000000 +0100
++++ b/pcf/internal/context/ue_steer_test.go	2026-10-27 16:24:10.660332765 +0100
+@@ -0,0 +1,36 @@
++package context
++
++import (
++	"testing"
++
++	"github.com/free5gc/openapi/models"
++)
++
++// steering compat (docs/traffic-steering.md): after an SMF restart the PCF still holds the association of the lost session,
++// with the same UE address, DNN and S-NSSAI as the new one (the pool hands the address out again). The binding of an AF
++// request must select the current (most recent) association, whatever the map iteration order.
++func TestSessionBindingPrefersTheNewestAssociation(t *testing.T) {
++	snssai := &models.Snssai{Sst: 1, Sd: "010203"}
++	for i := 0; i < 50; i++ {
++		ue := &UeContext{Supi: "imsi-208930000000003", SmPolicyData: make(map[string]*UeSmPolicyData)}
++		stale := ue.NewUeSmPolicyData("imsi-208930000000003-5", models.SmPolicyContextData{
++			Ipv4Address: "10.62.0.3", Dnn: "internet", SliceInfo: snssai, NotificationUri: "http://smf/old"}, &models.SmPolicyData{})
++		other := ue.NewUeSmPolicyData("imsi-208930000000003-2", models.SmPolicyContextData{
++			Ipv4Address: "10.63.0.3", Dnn: "internet", SliceInfo: &models.Snssai{Sst: 1, Sd: "112233"},
++			NotificationUri: "http://smf/slice2"}, &models.SmPolicyData{})
++		current := ue.NewUeSmPolicyData("imsi-208930000000003-1", models.SmPolicyContextData{
++			Ipv4Address: "10.62.0.3", Dnn: "internet", SliceInfo: snssai, NotificationUri: "http://smf/new"}, &models.SmPolicyData{})
++		if stale == nil {
++			t.Fatal("stale association not created")
++		}
++		if got := ue.SMPolicyFindByIdentifiersIpv4("10.62.0.3", snssai, "internet", ""); got != current {
++			t.Fatalf("iteration %d: bound %s, want the newest association", i, got.PolicyContext.NotificationUri)
++		}
++		if got := ue.SMPolicyFindByIdentifiersIpv4("10.63.0.3", &models.Snssai{Sst: 1, Sd: "112233"}, "internet", ""); got != other {
++			t.Fatal("other slice not found")
++		}
++		if got := ue.SMPolicyFindByIdentifiersIpv4("10.62.0.9", snssai, "internet", ""); got != nil {
++			t.Fatal("unknown address bound")
++		}
++	}
++}

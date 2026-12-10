@@ -1,0 +1,54 @@
+diff --git a/smf/internal/context/pcc_rule.go b/smf/internal/context/pcc_rule.go
+index 9737515..cebb9d2 100644
+--- a/smf/internal/context/pcc_rule.go
++++ b/smf/internal/context/pcc_rule.go
+@@ -70,6 +70,13 @@ func (r *PCCRule) RefTcDataID() string {
+ }
+ 
+ func (r *PCCRule) IdentifyChargingLevel() (ChargingLevel, error) {
++	// steering-lab compat (docs/traffic-steering.md): a PCC rule identified only by an application (afAppId and no
++	// flow information yet, e.g. AF traffic routing through Npcf_PolicyAuthorization) is flow-level by definition;
++	// its flow description is resolved afterwards from the PFD (applyFlowInfoOrPFD). Decoding the empty description
++	// failed with "too few fields 0" and the whole SM policy decision was rejected.
++	if r.FlowDescription() == "" && r.AppId != "" {
++		return FlowCharging, nil
++	}
+ 	dlIPFilterRule, err := flowdesc.Decode(r.FlowDescription())
+ 	if err != nil {
+ 		return 0, err
+diff --git a/smf/internal/context/pcc_rule_steer_test.go b/smf/internal/context/pcc_rule_steer_test.go
+new file mode 100644
+index 0000000..1e87f76
+--- /dev/null
++++ b/smf/internal/context/pcc_rule_steer_test.go
+@@ -0,0 +1,30 @@
++package context
++
++import (
++	"testing"
++
++	"github.com/free5gc/openapi/models"
++)
++
++// steering-lab compat (docs/traffic-steering.md): application-only PCC rules are classified as flow-level instead of
++// failing; rules with a flow description keep the original classification and an empty rule without app id still fails.
++func TestIdentifyChargingLevelAppOnlyRule(t *testing.T) {
++	appOnly := NewPCCRule(&models.PccRule{PccRuleId: "PccRuleId-2", AppId: "steer-lab-server", Precedence: 23})
++	if lvl, err := appOnly.IdentifyChargingLevel(); err != nil || lvl != FlowCharging {
++		t.Fatalf("app-only rule: got (%v, %v), want FlowCharging", lvl, err)
++	}
++	def := NewPCCRule(&models.PccRule{PccRuleId: "PccRuleId-1", Precedence: 255,
++		FlowInfos: []models.FlowInformation{{FlowDescription: "permit out ip from any to assigned"}}})
++	if lvl, err := def.IdentifyChargingLevel(); err != nil || lvl != PduSessionCharging {
++		t.Fatalf("default rule: got (%v, %v), want PduSessionCharging", lvl, err)
++	}
++	flow := NewPCCRule(&models.PccRule{PccRuleId: "PccRuleId-3", Precedence: 24,
++		FlowInfos: []models.FlowInformation{{FlowDescription: "permit out ip from 10.10.10.10 to 10.66.0.0/16"}}})
++	if lvl, err := flow.IdentifyChargingLevel(); err != nil || lvl != FlowCharging {
++		t.Fatalf("flow rule: got (%v, %v), want FlowCharging", lvl, err)
++	}
++	empty := NewPCCRule(&models.PccRule{PccRuleId: "PccRuleId-4", Precedence: 25})
++	if _, err := empty.IdentifyChargingLevel(); err == nil {
++		t.Fatalf("rule without app id and flow description must still fail")
++	}
++}

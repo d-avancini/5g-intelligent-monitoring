@@ -1,0 +1,2553 @@
+schema_version: 1
+config_version: 20260930T110024Z
+generated_at: '2026-09-30T11:00:24.595939+00:00'
+baseline_reference: validation/anomaly-baseline/20260930T095600Z/REPORT.md
+rules:
+- id: free5gc-amf-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: amf
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-amf-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: amf
+  baseline_sample_count: 43
+- id: free5gc-ausf-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: ausf
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-ausf-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: ausf
+  baseline_sample_count: 43
+- id: free5gc-chf-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: chf
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-chf-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: chf
+  baseline_sample_count: 43
+- id: free5gc-nssf-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: nssf
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-nssf-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: nssf
+  baseline_sample_count: 43
+- id: free5gc-pcf-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: pcf
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-pcf-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: pcf
+  baseline_sample_count: 43
+- id: free5gc-smf-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: smf
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-smf-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: smf
+  baseline_sample_count: 43
+- id: free5gc-udm-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: udm
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-udm-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: udm
+  baseline_sample_count: 43
+- id: free5gc-udr-availability
+  enabled: true
+  core: free5gc
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (15s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: udr
+  freshness_limit: 60s
+  baseline_sample_count: 43
+- id: free5gc-udr-restarts
+  enabled: true
+  core: free5gc
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: udr
+  baseline_sample_count: 43
+- id: free5gc-amf-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=0.0, 43 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: amf
+  minimum_samples: 1
+  baseline_sample_count: 43
+- id: free5gc-amf-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: amf
+  minimum_samples: 1
+  baseline_sample_count: 43
+- id: free5gc-amf-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.4666666666666666, mad=0.007017543859649145,
+    p99=0.47368421052631576). Upper bound only: a LOW request rate is never itself
+    flagged (an idle lab is legitimately idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: amf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-amf-sbi-latency-p95
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: 500.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 250.0
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 43 real samples pooled
+    from phase "procedure_activity" (median=4.438189655172414, mad=0.02881465517241466,
+    p99=4.504527614858259). Replaces the pre-existing config.py constant that had
+    no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: calibrated
+  network_function: amf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-ausf-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: ausf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-ausf-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: ausf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-ausf-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.007017543859649122).
+    Upper bound only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: ausf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-ausf-sbi-latency-p95
+  enabled: false
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 12 real samples pooled
+    from phase "procedure_activity" (median=18.999999999999996, mad=0.0, p99=18.999999999999996).
+    Replaces the pre-existing config.py constant that had no rationale comment at
+    all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: ausf
+  minimum_samples: 20
+  baseline_sample_count: 12
+- id: free5gc-chf-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: chf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-chf-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: chf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-chf-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.014035087719298244).
+    Upper bound only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: chf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-chf-sbi-latency-p95
+  enabled: false
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 12 real samples pooled
+    from phase "procedure_activity" (median=50.0, mad=0.0, p99=50.0). Replaces the
+    pre-existing config.py constant that had no rationale comment at all (Milestone
+    0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: chf
+  minimum_samples: 20
+  baseline_sample_count: 12
+- id: free5gc-nssf-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: nssf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-nssf-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: nssf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-nssf-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.007017543859649122).
+    Upper bound only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: nssf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-nssf-sbi-latency-p95
+  enabled: false
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 12 real samples pooled
+    from phase "procedure_activity" (median=4.755, mad=0.0, p99=4.755). Replaces the
+    pre-existing config.py constant that had no rationale comment at all (Milestone
+    0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: nssf
+  minimum_samples: 20
+  baseline_sample_count: 12
+- id: free5gc-pcf-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: pcf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-pcf-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: pcf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-pcf-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.017543859649122806).
+    Upper bound only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: pcf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-pcf-sbi-latency-p95
+  enabled: false
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 12 real samples pooled
+    from phase "procedure_activity" (median=9.0, mad=0.2500000000000009, p99=9.250000000000002).
+    Replaces the pre-existing config.py constant that had no rationale comment at
+    all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: pcf
+  minimum_samples: 20
+  baseline_sample_count: 12
+- id: free5gc-smf-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=0.0, 43 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: smf
+  minimum_samples: 1
+  baseline_sample_count: 43
+- id: free5gc-smf-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: smf
+  minimum_samples: 1
+  baseline_sample_count: 43
+- id: free5gc-smf-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.39999999999999997, mad=0.014035087719298234,
+    p99=0.4140350877192982). Upper bound only: a LOW request rate is never itself
+    flagged (an idle lab is legitimately idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: smf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-smf-sbi-latency-p95
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: 500.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 250.0
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 43 real samples pooled
+    from phase "procedure_activity" (median=4.724375, mad=0.03062499999999968, p99=4.805555749999999).
+    Replaces the pre-existing config.py constant that had no rationale comment at
+    all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: calibrated
+  network_function: smf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-udm-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udm
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-udm-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udm
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-udm-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.04210526315789473).
+    Upper bound only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: udm
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-udm-sbi-latency-p95
+  enabled: false
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 12 real samples pooled
+    from phase "procedure_activity" (median=5.8775, mad=1.1224999999999996, p99=7.0).
+    Replaces the pre-existing config.py constant that had no rationale comment at
+    all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: udm
+  minimum_samples: 20
+  baseline_sample_count: 12
+- id: free5gc-udr-sbi-error-rate-warning
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udr
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-udr-sbi-error-rate-critical
+  enabled: true
+  core: free5gc
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udr
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: free5gc-udr-sbi-request-rate-spike
+  enabled: true
+  core: free5gc
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.0771934537445731).
+    Upper bound only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: udr
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: free5gc-udr-sbi-latency-p95
+  enabled: false
+  core: free5gc
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 12 real samples pooled
+    from phase "procedure_activity" (median=4.669564102564102, mad=0.02889743589743521,
+    p99=4.698461538461538). Replaces the pre-existing config.py constant that had
+    no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: udr
+  minimum_samples: 20
+  baseline_sample_count: 12
+- id: free5gc-authentication-duration-p95
+  enabled: false
+  core: free5gc
+  signal: PROCEDURE_DURATION_P95_MS
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 15m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=1000ms, median+3.0*MAD, p99) over 2 real successful
+    trace-based samples (median=16.532, p99=19.072159999999997). 15m window: a minimum
+    number of real traces matters more than wall-clock recency for a procedure-duration
+    signal (Milestone 7).'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: uncalibrated
+  procedure: AUTHENTICATION
+  minimum_samples: 20
+  baseline_sample_count: 2
+- id: free5gc-authentication-failure
+  enabled: true
+  core: free5gc
+  signal: PROCEDURE_FAILURE_COUNT
+  rule_kind: deterministic
+  unit: count
+  window: 15m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 5m
+  severity: critical
+  rationale: 'an explicitly HTTP-failed procedure trace is real evidence by itself
+    (Milestone 6): no debounce needed, but an EMPTY trace search (procedure never
+    attempted) is absence, never a fabricated "0 failures".'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: static
+  procedure: AUTHENTICATION
+- id: free5gc-pdu-session-establishment-duration-p95
+  enabled: false
+  core: free5gc
+  signal: PROCEDURE_DURATION_P95_MS
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 15m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=1000ms, median+3.0*MAD, p99) over 4 real successful
+    trace-based samples (median=2109.8815, p99=2136.35396). 15m window: a minimum
+    number of real traces matters more than wall-clock recency for a procedure-duration
+    signal (Milestone 7).'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: uncalibrated
+  procedure: PDU_SESSION_ESTABLISHMENT
+  minimum_samples: 20
+  baseline_sample_count: 4
+- id: free5gc-pdu-session-establishment-failure
+  enabled: true
+  core: free5gc
+  signal: PROCEDURE_FAILURE_COUNT
+  rule_kind: deterministic
+  unit: count
+  window: 15m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 5m
+  severity: critical
+  rationale: 'an explicitly HTTP-failed procedure trace is real evidence by itself
+    (Milestone 6): no debounce needed, but an EMPTY trace search (procedure never
+    attempted) is absence, never a fabricated "0 failures".'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: static
+  procedure: PDU_SESSION_ESTABLISHMENT
+- id: free5gc-registration-duration-p95
+  enabled: false
+  core: free5gc
+  signal: PROCEDURE_DURATION_P95_MS
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 15m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 10m
+  severity: warning
+  rationale: semantics.py has no trace-classification rule for REGISTRATION (only
+    AUTHENTICATION and PDU_SESSION_ESTABLISHMENT) -- 0 trace-based duration samples
+    by design, never calibrated, never enabled.
+  source: services/analytics-service/semantics.py (rules_for)
+  calibration_status: uncalibrated
+  procedure: REGISTRATION
+  baseline_sample_count: 0
+- id: free5gc-abnormal-behaviour-ads-ratio
+  enabled: true
+  core: free5gc
+  signal: ABNORMAL_BEHAVIOUR_RATIO
+  rule_kind: nwdaf
+  unit: score
+  window: 24h
+  trigger:
+    threshold: 60.0
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 48.0
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 15m
+  severity: info
+  rationale: 'INFO severity only, by design (Milestone 6: NWDAF may provide evidence
+    but never automatically becomes root cause). calibrated_probability=false is preserved
+    from nwdaf_analyzer.py: the ADS model is not calibrated on this lab''s traffic.
+    Window is informational only -- the ADS engine recomputes over its own fixed internal
+    window (last 12 samples), never the `window` field here (Milestone 7). Baseline:
+    45 real polls, median=41.0, mad=0.0.'
+  source: catalog.q_nwdaf_abnormal_behaviour_ratio
+  calibration_status: calibrated
+  calibrated_probability: false
+  minimum_samples: 20
+  baseline_sample_count: 45
+- id: oai-amf-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: amf
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-amf-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: amf
+  baseline_sample_count: 43
+- id: oai-ausf-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: ausf
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-ausf-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: ausf
+  baseline_sample_count: 43
+- id: oai-nrf-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: nrf
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-nrf-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: nrf
+  baseline_sample_count: 43
+- id: oai-smf-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: smf
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-smf-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: smf
+  baseline_sample_count: 43
+- id: oai-udm-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: udm
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-udm-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: udm
+  baseline_sample_count: 43
+- id: oai-udr-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: udr
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-udr-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: udr
+  baseline_sample_count: 43
+- id: oai-upf-availability
+  enabled: true
+  core: oai
+  signal: NF_AVAILABILITY
+  rule_kind: deterministic
+  unit: boolean
+  window: 30s
+  trigger:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 1
+    comparison: eq
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: up==0 for 2 consecutive fresh evaluations (never a single blip); freshness
+    margin is 4x this core's own scrape/recording-rule interval (30s), replacing the
+    old undocumented flat 120s constant and the OAI path that previously had no freshness
+    check at all (Milestone 0).
+  source: catalog.q_up / catalog.q_oai_nf_up
+  calibration_status: static
+  network_function: upf
+  freshness_limit: 120s
+  baseline_sample_count: 43
+- id: oai-upf-restarts
+  enabled: true
+  core: oai
+  signal: NF_RESTARTS
+  rule_kind: deterministic
+  unit: count
+  window: 5m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 10m
+  severity: warning
+  rationale: 'long-running NF in a lab with no rolling-update traffic: any restart
+    inside the window is worth surfacing; each evaluation already reads increase()
+    over the whole window so 1 consecutive evaluation is a real, already-aggregated
+    signal, not a raw instant spike. Baseline: 43 real samples, median=0.0.'
+  source: catalog.q_restarts / catalog.q_oai_nf_restarts
+  calibration_status: static
+  network_function: upf
+  baseline_sample_count: 43
+- id: oai-amf-sbi-error-rate-warning
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: amf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-amf-sbi-error-rate-critical
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: amf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-amf-sbi-request-rate-spike
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.0). Upper bound
+    only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: amf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-amf-sbi-latency-p95
+  enabled: false
+  core: oai
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 0 real samples pooled
+    from phase "n/a" (median=None, mad=None, p99=None). Replaces the pre-existing
+    config.py constant that had no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: amf
+  minimum_samples: 20
+  baseline_sample_count: 0
+- id: oai-ausf-sbi-error-rate-warning
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: ausf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-ausf-sbi-error-rate-critical
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: ausf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-ausf-sbi-request-rate-spike
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.0). Upper bound
+    only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: ausf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-ausf-sbi-latency-p95
+  enabled: false
+  core: oai
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 0 real samples pooled
+    from phase "n/a" (median=None, mad=None, p99=None). Replaces the pre-existing
+    config.py constant that had no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: ausf
+  minimum_samples: 20
+  baseline_sample_count: 0
+- id: oai-nrf-sbi-error-rate-warning
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: nrf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-nrf-sbi-error-rate-critical
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: nrf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-nrf-sbi-request-rate-spike
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.5999966666851851, mad=5.8333252315190265e-06,
+    p99=0.6000025000104167). Upper bound only: a LOW request rate is never itself
+    flagged (an idle lab is legitimately idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: nrf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-nrf-sbi-latency-p95
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: 500.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 250.0
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 43 real samples pooled
+    from phase "procedure_activity" (median=4.75, mad=0.0, p99=4.75). Replaces the
+    pre-existing config.py constant that had no rationale comment at all (Milestone
+    0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: calibrated
+  network_function: nrf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-smf-sbi-error-rate-warning
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: smf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-smf-sbi-error-rate-critical
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: smf
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-smf-sbi-request-rate-spike
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.0). Upper bound
+    only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: smf
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-smf-sbi-latency-p95
+  enabled: false
+  core: oai
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 0 real samples pooled
+    from phase "n/a" (median=None, mad=None, p99=None). Replaces the pre-existing
+    config.py constant that had no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: smf
+  minimum_samples: 20
+  baseline_sample_count: 0
+- id: oai-udm-sbi-error-rate-warning
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udm
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-udm-sbi-error-rate-critical
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udm
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-udm-sbi-request-rate-spike
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.0). Upper bound
+    only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: udm
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-udm-sbi-latency-p95
+  enabled: false
+  core: oai
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 0 real samples pooled
+    from phase "n/a" (median=None, mad=None, p99=None). Replaces the pre-existing
+    config.py constant that had no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: udm
+  minimum_samples: 20
+  baseline_sample_count: 0
+- id: oai-udr-sbi-error-rate-warning
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.05
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.02
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: warning
+  rationale: conservative static floor (5%), documented in the pre-existing config.py
+    as a deliberate round-number starting point rather than a fitted baseline; kept
+    static because this lab's real observed error rate is at or near zero (baseline
+    median=None, 0 real samples) -- there is no real error traffic to fit a distribution
+    to, so a static, conservative floor is the honest choice, not a statistical one.
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udr
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-udr-sbi-error-rate-critical
+  enabled: true
+  core: oai
+  signal: SBI_ERROR_RATE
+  rule_kind: static_threshold
+  unit: ratio
+  window: 5m
+  trigger:
+    threshold: 0.2
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 0.05
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 5m
+  severity: critical
+  rationale: same static-floor rationale as the warning-level rule, at the pre-existing
+    critical threshold (20%).
+  source: catalog.q_sbi_inbound_error_rate / catalog.q_oai_sbi_inbound_error_rate
+  calibration_status: static
+  network_function: udr
+  minimum_samples: 1
+  baseline_sample_count: 0
+- id: oai-udr-sbi-request-rate-spike
+  enabled: true
+  core: oai
+  signal: SBI_INBOUND_REQUEST_RATE
+  rule_kind: statistical_baseline
+  unit: requests_per_second
+  window: 5m
+  trigger:
+    threshold: 5.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 3.5
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=5 req/s, median+3.0*MAD, p99) over 43 real samples
+    pooled from phase "procedure_activity" (median=0.0, mad=0.0, p99=0.0). Upper bound
+    only: a LOW request rate is never itself flagged (an idle lab is legitimately
+    idle, Milestone 6).'
+  source: catalog.q_sbi_inbound_rate / catalog.q_oai_sbi_inbound_rate
+  calibration_status: calibrated
+  network_function: udr
+  minimum_samples: 20
+  baseline_sample_count: 43
+- id: oai-udr-sbi-latency-p95
+  enabled: false
+  core: oai
+  signal: SBI_INBOUND_LATENCY_P95
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 5m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=500ms, median+3.0*MAD, p99) over 0 real samples pooled
+    from phase "n/a" (median=None, mad=None, p99=None). Replaces the pre-existing
+    config.py constant that had no rationale comment at all (Milestone 0).
+  source: catalog.q_sbi_inbound_latency_p95 / catalog.q_oai_sbi_inbound_latency_p95_ms
+  calibration_status: uncalibrated
+  network_function: udr
+  minimum_samples: 20
+  baseline_sample_count: 0
+- id: oai-upf-uplink-throughput-spike
+  enabled: true
+  core: oai
+  signal: UPF_UPLINK_THROUGHPUT
+  rule_kind: statistical_baseline
+  unit: bytes_per_second
+  window: 5m
+  trigger:
+    threshold: 10000000.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 7000000.0
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=10MB/s, median+3.0*MAD, p99) over 43 real samples (median=0.0,
+    p99=0.0). Upper bound only (a quiet UPF is not an anomaly); free5GC has no equivalent
+    metric (catalog.py), so no rule is declared for it.
+  source: catalog.q_oai_upf_uplink_bytes_rate
+  calibration_status: calibrated
+  baseline_sample_count: 43
+- id: oai-upf-downlink-throughput-spike
+  enabled: true
+  core: oai
+  signal: UPF_DOWNLINK_THROUGHPUT
+  rule_kind: statistical_baseline
+  unit: bytes_per_second
+  window: 5m
+  trigger:
+    threshold: 10000000.0
+    comparison: gte
+    consecutive_evaluations: 3
+  recovery:
+    threshold: 7000000.0
+    comparison: lte
+    consecutive_evaluations: 3
+  cooldown: 10m
+  severity: warning
+  rationale: max(static_floor=10MB/s, median+3.0*MAD, p99) over 43 real samples (median=0.0,
+    p99=0.0). Upper bound only (a quiet UPF is not an anomaly); free5GC has no equivalent
+    metric (catalog.py), so no rule is declared for it.
+  source: catalog.q_oai_upf_downlink_bytes_rate
+  calibration_status: calibrated
+  baseline_sample_count: 43
+- id: oai-authentication-duration-p95
+  enabled: false
+  core: oai
+  signal: PROCEDURE_DURATION_P95_MS
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 15m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=1000ms, median+3.0*MAD, p99) over 2 real successful
+    trace-based samples (median=16.363999999999997, p99=16.48552). 15m window: a minimum
+    number of real traces matters more than wall-clock recency for a procedure-duration
+    signal (Milestone 7).'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: uncalibrated
+  procedure: AUTHENTICATION
+  minimum_samples: 20
+  baseline_sample_count: 2
+- id: oai-authentication-failure
+  enabled: true
+  core: oai
+  signal: PROCEDURE_FAILURE_COUNT
+  rule_kind: deterministic
+  unit: count
+  window: 15m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 5m
+  severity: critical
+  rationale: 'an explicitly HTTP-failed procedure trace is real evidence by itself
+    (Milestone 6): no debounce needed, but an EMPTY trace search (procedure never
+    attempted) is absence, never a fabricated "0 failures".'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: static
+  procedure: AUTHENTICATION
+- id: oai-pdu-session-establishment-duration-p95
+  enabled: false
+  core: oai
+  signal: PROCEDURE_DURATION_P95_MS
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 15m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 10m
+  severity: warning
+  rationale: 'max(static_floor=1000ms, median+3.0*MAD, p99) over 1 real successful
+    trace-based samples (median=4.243, p99=4.243). 15m window: a minimum number of
+    real traces matters more than wall-clock recency for a procedure-duration signal
+    (Milestone 7).'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: uncalibrated
+  procedure: PDU_SESSION_ESTABLISHMENT
+  minimum_samples: 20
+  baseline_sample_count: 1
+- id: oai-pdu-session-establishment-failure
+  enabled: true
+  core: oai
+  signal: PROCEDURE_FAILURE_COUNT
+  rule_kind: deterministic
+  unit: count
+  window: 15m
+  trigger:
+    threshold: 1
+    comparison: gte
+    consecutive_evaluations: 1
+  recovery:
+    threshold: 0
+    comparison: eq
+    consecutive_evaluations: 1
+  cooldown: 5m
+  severity: critical
+  rationale: 'an explicitly HTTP-failed procedure trace is real evidence by itself
+    (Milestone 6): no debounce needed, but an EMPTY trace search (procedure never
+    attempted) is absence, never a fabricated "0 failures".'
+  source: analyzers.pdu_session_establishment / analyzers.procedure_summary (Tempo)
+  calibration_status: static
+  procedure: PDU_SESSION_ESTABLISHMENT
+- id: oai-registration-duration-p95
+  enabled: false
+  core: oai
+  signal: PROCEDURE_DURATION_P95_MS
+  rule_kind: statistical_baseline
+  unit: milliseconds
+  window: 15m
+  trigger:
+    threshold: null
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: null
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 10m
+  severity: warning
+  rationale: semantics.py has no trace-classification rule for REGISTRATION (only
+    AUTHENTICATION and PDU_SESSION_ESTABLISHMENT) -- 0 trace-based duration samples
+    by design, never calibrated, never enabled.
+  source: services/analytics-service/semantics.py (rules_for)
+  calibration_status: uncalibrated
+  procedure: REGISTRATION
+  baseline_sample_count: 0
+- id: oai-abnormal-behaviour-ads-ratio
+  enabled: true
+  core: oai
+  signal: ABNORMAL_BEHAVIOUR_RATIO
+  rule_kind: nwdaf
+  unit: score
+  window: 24h
+  trigger:
+    threshold: 60.0
+    comparison: gte
+    consecutive_evaluations: 2
+  recovery:
+    threshold: 48.0
+    comparison: lte
+    consecutive_evaluations: 2
+  cooldown: 15m
+  severity: info
+  rationale: 'INFO severity only, by design (Milestone 6: NWDAF may provide evidence
+    but never automatically becomes root cause). calibrated_probability=false is preserved
+    from nwdaf_analyzer.py: the ADS model is not calibrated on this lab''s traffic.
+    Window is informational only -- the ADS engine recomputes over its own fixed internal
+    window (last 12 samples), never the `window` field here (Milestone 7). Baseline:
+    45 real polls, median=41.0, mad=0.0.'
+  source: catalog.q_nwdaf_abnormal_behaviour_ratio
+  calibration_status: calibrated
+  calibrated_probability: false
+  minimum_samples: 20
+  baseline_sample_count: 45

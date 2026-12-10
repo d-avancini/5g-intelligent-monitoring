@@ -1,0 +1,14 @@
+# Known limitations of the exposed data
+
+Versioned sources: `docs/analytics-service.md` ("Limitations"), `docs/nwdaf-semantic-integration.md`, `docs/anomaly-detection.md`, `docs/llm-anomaly-diagnosis.md`, `docs/mcp-server.md`, `docs/traffic-steering.md`.
+
+1. **No corrective action**: analytics-service and the read-only tools of this server never change the network or the cluster (`capabilities.actions=false`, no Kubernetes access). The only network action is the traffic steering of free5GC slice 1/010203, executed by steering-controller and requested through the two steering tools with an authorization issued by the agent code.
+2. **OAI has no native metrics**: OAI KPIs are derived (kube-state-metrics, OpenTelemetry spans, UPF exporter). `REGISTERED_UES`, `ACTIVE_PDU_SESSIONS` and `GMM_TRANSITIONS` do not exist for OAI: they are **unsupported**, never zero.
+3. **free5GC nrf, upf and webui** have no `/metrics` target: no `NF_AVAILABILITY` from the scrape and no SBI KPIs; their state can be `unknown` even when the pod is ready.
+4. **Absence is not zero**: a KPI that is not returned is absent (missing series, not applicable in the window or backend unavailable), never equal to 0.
+5. **An unavailable source is not a network failure**: `unavailable_sources` and `partial` describe the observability, not the 5G network. `unknown` means neither `up` nor `down`.
+6. **Logs**: classification by text patterns (unrecognised lines stay `UNKNOWN_EVENT`); severity from the Loki `detected_level` (heuristic); the `example` field is untrusted, already redacted text (pseudonymised SUPIs, tokens removed).
+7. **Procedures**: PDU session establishment and authentication are classified from traces with an exact SBI rule; registration is reconstructed from the NAS logs of the AMF and has no root trace. The UPFs are not instrumented for tracing.
+8. **NWDAF**: fixed internal window (24 h) for `NUM_OF_UE`, `SESS_SUCC_RATIO` and `UE_COMMUNICATION`; `SESS_SUCC_RATIO` is a SUPI count, not a percentage; `ABNORMAL_BEHAVIOUR` is a score with `calibrated_probability=false`; `UE_COMMUNICATION` has no per-SUPI granularity. The values of the two cores are independent and need not match.
+9. **Anomalies and incidents**: the rules are calibrated on a real baseline of about one hour; some rules remain `uncalibrated` and disabled. The hysteresis and cooldown state of the rules is kept in memory and reset by a restart of analytics-service. Incidents are persistent (incident history with a 30-day retention of resolved occurrences); `get_incident_evidence` accepts an `incident_id` of that history.
+10. **Correlation**: `strong` means the same `trace_id`; `temporal` means the same NF and core within a window. The confidence is a declared table, not a score, and a temporal correlation does not prove a cause.

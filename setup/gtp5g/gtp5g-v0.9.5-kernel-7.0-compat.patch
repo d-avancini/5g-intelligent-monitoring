@@ -1,0 +1,177 @@
+diff --git a/Makefile b/Makefile
+index bec4880..3d7706a 100644
+--- a/Makefile
++++ b/Makefile
+@@ -35,10 +35,10 @@ endif
+ 
+ MY_CFLAGS += -g -DDEBUG $(RHEL8FLAG)
+ # MY_CFLAGS += -DMATCH_IP # match IP address(in F-TEID) or not
+-EXTRA_CFLAGS += -Wno-misleading-indentation -Wuninitialized
++ccflags-y += -Wno-misleading-indentation -Wuninitialized
+ CC += ${MY_CFLAGS}
+ 
+-EXTRA_CFLAGS += -I $(MAKEFILE_DIR)/include
++ccflags-y += -I $(MAKEFILE_DIR)/include
+ 
+ 5G_MOD := src/gtp5g.o
+ 
+diff --git a/src/gtpu/encap.c b/src/gtpu/encap.c
+index 2d67223..7e3f81b 100644
+--- a/src/gtpu/encap.c
++++ b/src/gtpu/encap.c
+@@ -228,8 +228,12 @@ static int gtp1c_handle_echo_req(struct sk_buff *skb, struct gtp5g_dev *gtp)
+                     udph->dest, udph->source,
+                     !net_eq(sock_net(gtp->sk1u),
+                         dev_net(gtp->dev)),
+-                    false);
+-
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,17,0)                    
++		    false,
++		    0);
++#else 
++		    false);
++#endif
+     return PKT_FORWARDED;
+ }
+ 
+diff --git a/src/gtpu/link.c b/src/gtpu/link.c
+index c45ab02..bd0a959 100644
+--- a/src/gtpu/link.c
++++ b/src/gtpu/link.c
+@@ -1,3 +1,4 @@
++#include <linux/version.h>
+ #include <net/rtnetlink.h>
+ #include <net/ip.h>
+ #include <net/udp.h>
+@@ -11,6 +12,10 @@
+ #include "log.h"
+ #include "proc.h"
+ 
++#ifndef NETIF_F_LLTX
++#define NETIF_F_LLTX 0
++#endif
++
+ const struct nla_policy gtp5g_policy[IFLA_GTP5G_MAX + 1] = {
+     [IFLA_GTP5G_FD1]             = { .type = NLA_U32 },
+     [IFLA_GTP5G_PDR_HASHSIZE]    = { .type = NLA_U32 },
+@@ -55,10 +60,20 @@ static int gtp5g_validate(struct nlattr *tb[], struct nlattr *data[],
+     return 0;
+ }
+ 
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++static int gtp5g_newlink(struct net_device *dev,
++    struct rtnl_newlink_params *params,
++    struct netlink_ext_ack *extack)
++#else
+ static int gtp5g_newlink(struct net *src_net, struct net_device *dev,
+     struct nlattr *tb[], struct nlattr *data[],
+     struct netlink_ext_ack *extack)
++#endif
+ {
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++    struct nlattr **data;
++    data = params->data;
++#endif
+     struct gtp5g_dev *gtp;
+     struct gtp5g_net *gn;
+     struct sock *sk;
+@@ -175,4 +190,4 @@ void gtp5g_link_all_del(struct list_head *dev_list)
+ 
+     unregister_netdevice_many(&list);
+     rtnl_unlock();
+-}
+\ No newline at end of file
++}
+diff --git a/src/gtpu/pktinfo.c b/src/gtpu/pktinfo.c
+index 65c0591..92110b8 100644
+--- a/src/gtpu/pktinfo.c
++++ b/src/gtpu/pktinfo.c
+@@ -6,6 +6,9 @@
+ #include <net/icmp.h>
+ #include <net/udp_tunnel.h>
+ #include <net/route.h>
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
++#include <net/inet_dscp.h>
++#endif
+ 
+ #include "gtp.h"
+ #include "far.h"
+@@ -74,7 +77,14 @@ struct rtable *ip4_find_route(struct sk_buff *skb, struct iphdr *iph,
+     fl4->flowi4_oif = sk->sk_bound_dev_if;
+     fl4->daddr = daddr;
+     fl4->saddr = (saddr ? saddr : inet_sk(sk)->inet_saddr);
++
++    #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
++    fl4->flowi4_dscp = inet_sk_dscp(inet_sk(sk));
++    fl4->flowi4_scope = ip_sock_rt_scope(sk);
++    #else
+     fl4->flowi4_tos = RT_TOS(inet_sk(sk)->tos) | sock_flag(sk, SOCK_LOCALROUTE);
++    #endif
++
+     fl4->flowi4_proto = sk->sk_protocol;
+ 
+     rt = ip_route_output_key(dev_net(gtp_dev), fl4);
+@@ -136,7 +146,14 @@ struct rtable *ip4_find_route_simple(struct sk_buff *skb,
+     fl4->flowi4_oif = sk->sk_bound_dev_if;
+     fl4->daddr = daddr;
+     fl4->saddr = (saddr ? saddr : inet_sk(sk)->inet_saddr);
++
++    #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
++    fl4->flowi4_dscp = inet_sk_dscp(inet_sk(sk));
++    fl4->flowi4_scope = ip_sock_rt_scope(sk);
++    #else
+     fl4->flowi4_tos = RT_TOS(inet_sk(sk)->tos) | sock_flag(sk, SOCK_LOCALROUTE);
++    #endif
++
+     fl4->flowi4_proto = sk->sk_protocol;
+ 
+     rt = ip_route_output_key(dev_net(gtp_dev), fl4);
+@@ -234,7 +251,12 @@ void gtp5g_fwd_emark_skb_ipv4(struct sk_buff *skb,
+         epkt_info->gtph_port, 
+         epkt_info->gtph_port,
+         true, 
++        #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 17, 0)
++        true,
++        0);
++#else
+         true);
++#endif
+ }
+ 
+ void gtp5g_xmit_skb_ipv4(struct sk_buff *skb, struct gtp5g_pktinfo *pktinfo)
+@@ -256,7 +278,12 @@ void gtp5g_xmit_skb_ipv4(struct sk_buff *skb, struct gtp5g_pktinfo *pktinfo)
+         pktinfo->gtph_port, 
+         pktinfo->gtph_port,
+         true, 
++ #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 17, 0)
++        true,
++        0);
++#else
+         true);
++#endif
+ }
+ 
+ inline void gtp5g_set_pktinfo_ipv4(struct gtp5g_pktinfo *pktinfo,
+diff --git a/src/pfcp/pdr.c b/src/pfcp/pdr.c
+index 892a172..37cd791 100644
+--- a/src/pfcp/pdr.c
++++ b/src/pfcp/pdr.c
+@@ -133,8 +133,16 @@ int unix_sock_client_new(struct pdr *pdr)
+         return err;
+     }
+ 
+-    err = (*psock)->ops->connect(*psock, (struct sockaddr *)addr,
+-            sizeof(addr->sun_family) + strlen(addr->sun_path), 0);
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
++    err = (*psock)->ops->connect(*psock,
++        (struct sockaddr_unsized *)addr,
++        sizeof(addr->sun_family) + strlen(addr->sun_path), 0);
++#else
++    err = (*psock)->ops->connect(*psock,
++        (struct sockaddr *)addr,
++        sizeof(addr->sun_family) + strlen(addr->sun_path), 0);
++#endif    
++
+     if (err) {
+         unix_sock_client_delete(pdr);
+         return err;

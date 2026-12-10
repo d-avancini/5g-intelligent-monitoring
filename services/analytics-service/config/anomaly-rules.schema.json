@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://free5gc-k8s.local/schemas/anomaly-rules.schema.json",
+  "title": "Anomaly detection rules (analytics-service)",
+  "description": "Validated at analytics-service startup. Config is invalid -> explicit startup error, never a silent fallback (task requirement).",
+  "type": "object",
+  "required": ["schema_version", "config_version", "generated_at", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "config_version": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "baseline_reference": {"type": ["string", "null"]},
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/definitions/rule"}
+    }
+  },
+  "definitions": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "enabled", "core", "signal", "rule_kind", "unit", "window",
+                   "trigger", "recovery", "cooldown", "severity", "rationale", "source"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "description": "Stable, never renumbered once used by a checkpoint/incident."},
+        "enabled": {"type": "boolean"},
+        "core": {"type": "string", "enum": ["free5gc", "oai"]},
+        "network_function": {"type": ["string", "null"]},
+        "procedure": {"type": ["string", "null"], "enum": ["REGISTRATION", "AUTHENTICATION", "PDU_SESSION_ESTABLISHMENT", null]},
+        "signal": {"type": "string", "minLength": 1},
+        "rule_kind": {"type": "string", "enum": ["deterministic", "static_threshold", "statistical_baseline", "nwdaf", "telemetry_health"]},
+        "unit": {"type": "string", "minLength": 1},
+        "window": {"type": "string", "pattern": "^\\d+[smhd]$"},
+        "freshness_limit": {"type": ["string", "null"], "pattern": "^\\d+[smhd]$"},
+        "minimum_samples": {"type": "integer", "minimum": 0},
+        "minimum_events": {"type": "integer", "minimum": 0},
+        "trigger": {
+          "type": "object", "additionalProperties": false,
+          "required": ["threshold", "consecutive_evaluations"],
+          "properties": {
+            "threshold": {"type": ["number", "null"]},
+            "comparison": {"type": "string", "enum": ["gte", "gt", "lte", "lt", "eq", "boolean"]},
+            "consecutive_evaluations": {"type": "integer", "minimum": 1}
+          }
+        },
+        "recovery": {
+          "type": "object", "additionalProperties": false,
+          "required": ["threshold", "consecutive_evaluations"],
+          "properties": {
+            "threshold": {"type": ["number", "null"]},
+            "comparison": {"type": "string", "enum": ["gte", "gt", "lte", "lt", "eq", "boolean"]},
+            "consecutive_evaluations": {"type": "integer", "minimum": 1}
+          }
+        },
+        "cooldown": {"type": "string", "pattern": "^\\d+[smhd]$"},
+        "severity": {"type": "string", "enum": ["info", "warning", "critical"]},
+        "rationale": {"type": "string", "minLength": 10},
+        "source": {"type": "string", "minLength": 1},
+        "calibration_status": {"type": "string", "enum": ["calibrated", "static", "uncalibrated"]},
+        "baseline_sample_count": {"type": ["integer", "null"]},
+        "calibrated_probability": {"type": "boolean", "description": "Required (must be false) when rule_kind is 'nwdaf' -- never claim the ADS ratio is a calibrated probability."}
+      }
+    }
+  }
+}

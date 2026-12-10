@@ -1,0 +1,58 @@
+global:
+  userPlaneArchitecture: single
+  uesubnet: 10.62.0.0/15
+  amf:
+    service:
+      ngap:
+        type: ClusterIP
+deployMongoDb: false
+deployNef: false
+deployN3iwf: false
+deployDbPython: false
+free5gc-amf:
+  amf:
+    image:
+      tag: v4.2.3-metricsfix
+      pullPolicy: IfNotPresent
+    service:
+      port: 8000
+free5gc-smf:
+  smf:
+    image:
+      tag: v4.2.3-nwdaf-oam
+      pullPolicy: IfNotPresent
+    service:
+      port: 8000
+free5gc-upf:
+  upf:
+    image:
+      name: localhost:5000/free5gc/upf
+      tag: v4.2.3-nwdaf-urr-units
+      pullPolicy: IfNotPresent
+    nodeSelector:
+      5g-upf: 'true'
+    replicaCount: 1
+free5gc-ausf:
+  ausf:
+    service:
+      port: 8000
+free5gc-chf:
+  chf:
+    service:
+      port: 8000
+free5gc-nssf:
+  nssf:
+    service:
+      port: 8000
+free5gc-pcf:
+  pcf:
+    service:
+      port: 8000
+free5gc-udm:
+  udm:
+    service:
+      port: 8000
+free5gc-udr:
+  udr:
+    service:
+      port: 8000

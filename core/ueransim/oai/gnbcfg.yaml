@@ -1,0 +1,22 @@
+mcc: "208" # Mobile Country Code value
+mnc: "93" # Mobile Network Code value (2 or 3 digits)
+
+nci: "0x000000020" # NR Cell Identity (36-bit), distinct from the free5GC gNB's
+idLength: 32 # NR gNB ID length in bits [22...32]
+tac: 1 # Tracking Area Code, matches oai-amf plmn_support_list.tac (0x0001)
+
+linkIp: POD_IP_ADDR # substituted at container start, same as the free5GC gNB
+ngapIp: POD_IP_ADDR
+gtpIp: POD_IP_ADDR
+
+# OAI AMF N2 endpoint (SCTP), exposed by the postrendered oai-amf Service
+amfConfigs:
+  - address: oai-amf.oai5gc.svc.cluster.local
+    port: 38412
+
+# Must match one of oai-amf's plmn_support_list.nssai entries (config.yaml)
+slices:
+  - sst: 0x1
+    sd: 0x010203
+
+ignoreStreamIds: true

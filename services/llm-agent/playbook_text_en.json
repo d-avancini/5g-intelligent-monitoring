@@ -1,0 +1,256 @@
+{
+ "_comment": "English presentation text of the operational playbooks (services/analytics-service/config/operational-playbooks.yaml), keyed by playbook id, version and item id. The playbooks are unchanged; an item whose playbook version is not listed here is shown with its original text and the PLAYBOOK_UNTRANSLATED limitation. docs/llm-agent.md, section Language.",
+ "catalog_version": "2026-11-13.1",
+ "playbooks": {
+  "nf-unavailable": {
+   "version": 1,
+   "items": {
+    "confirm-health-window": {
+     "text": "Confirm the NF state over a wider window: NF_AVAILABILITY, NF_RESTARTS, platform_state and telemetry_state",
+     "verification": "The state stays down over at least two spaced evaluations"
+    },
+    "intentional-scale": {
+     "text": "Check whether the unavailability is intentional (desired replicas at 0, maintenance in progress) by looking at the workload state",
+     "verification": "The desired replicas of the NF's Deployment are known and consistent with the planned operation"
+    },
+    "nf-logs": {
+     "text": "Read the NF log events (categories NF_UNAVAILABLE, NF_STARTUP, DATABASE_ERROR) in the same window",
+     "verification": "The events explain the unavailability or not; an absence of logs is not proof"
+    },
+    "dependent-procedures": {
+     "text": "Check the outcome of the procedures that involve the NF (PDU Session Establishment, registrations) in the window",
+     "verification": "Procedures success, failure or unknown, each attributed with its trace_id"
+    },
+    "wait-confirmation": {
+     "text": "Do not intervene until the incident is confirmed by two spaced evaluations",
+     "verification": "The incident moves to active or is resolved without intervention"
+    },
+    "controlled-restart": {
+     "text": "If the unavailability is not intentional and persists, consider a controlled manual restart of the NF following the documented procedure (for AMF, SMF or UPF: then gNB and UE)",
+     "verification": "NF_AVAILABILITY returns to 1 and the incident moves to recovering and then resolved"
+    }
+   }
+  },
+  "telemetry-unavailable": {
+   "version": 1,
+   "items": {
+    "platform-state": {
+     "text": "Check that platform_state is ready: if so, the NF is operational and the problem concerns observability only",
+     "verification": "platform_state ready and the procedures involving the NF still success"
+    },
+    "target-status": {
+     "text": "Check the state of the NF's Prometheus target (Prometheus target status panel of the metrics dashboard)",
+     "verification": "The target is up again and the NF's series resume"
+    },
+    "fix-scrape-config": {
+     "text": "Manually check the NF's Service, metrics port and ServiceMonitor against the observability documentation; do not restart the NF for a telemetry problem",
+     "verification": "telemetry_state returns to available without any restart of the NF"
+    }
+   }
+  },
+  "sbi-error-rate-high": {
+   "version": 1,
+   "items": {
+    "sbi-error-logs": {
+     "text": "Read the NF's SBI_ERROR log events in the window and their number of occurrences",
+     "verification": "The errors are attributed to a specific route or peer"
+    },
+    "failed-procedures": {
+     "text": "List the failure or unknown procedures in the window and read the trace of a failed procedure (real HTTP code)",
+     "verification": "Every failure has an observed HTTP code; unknown ones stay unknown"
+    },
+    "peer-health": {
+     "text": "Check the state of the NFs called by the degraded NF",
+     "verification": "The peer NFs are up, or the unavailable one is identified"
+    },
+    "observe-hysteresis": {
+     "text": "Observe whether the rate falls below the recovery threshold (rule hysteresis) before any intervention",
+     "verification": "The rule moves to recovering and then normal"
+    },
+    "resync-diverged-state": {
+     "text": "If the logs show a diverged state between NFs, manually re-attach only the UEs involved following the documented procedure",
+     "verification": "The error rate returns to 0 with no new 404 errors in the next window"
+    }
+   }
+  },
+  "sbi-latency-high": {
+   "version": 1,
+   "items": {
+    "latency-trend": {
+     "text": "Compare the p95 latency over different windows and the number of requests: few samples make the p95 unstable",
+     "verification": "The high latency is confirmed with a sufficient request volume"
+    },
+    "slow-traces": {
+     "text": "Read the trace of a recent procedure and find the slowest span",
+     "verification": "The slowest span is attributed to an NF or to a PFCP call"
+    },
+    "observe-hysteresis": {
+     "text": "Observe whether the latency falls below the recovery threshold before any intervention",
+     "verification": "The latency rule moves to recovering and then normal"
+    },
+    "check-resources": {
+     "text": "Manually check the CPU and memory use of the NF's pod against the limits declared in the manifest",
+     "verification": "The resources are under pressure or not; no change without a new evaluation"
+    }
+   }
+  },
+  "nf-degraded-generic": {
+   "version": 1,
+   "items": {
+    "degraded-reasons": {
+     "text": "Read the reasons for the degraded state and the KPIs in warning or critical",
+     "verification": "Every degraded KPI is identified with its value and threshold"
+    },
+    "restart-logs": {
+     "text": "Read the NF's NF_STARTUP and NF_UNAVAILABLE log events in the window",
+     "verification": "The restarts are placed in time"
+    },
+    "observe-stability": {
+     "text": "Observe the stability of the NF over the next window before any intervention",
+     "verification": "No new restart and KPIs normal again"
+    }
+   }
+  },
+  "pdu-session-failure": {
+   "version": 1,
+   "items": {
+    "read-trace": {
+     "text": "Read the procedure's trace: failed span, route, method, real HTTP code and PFCP span",
+     "verification": "The failure is attributed to a span with its HTTP code"
+    },
+    "repeat-check": {
+     "text": "Check whether the failure repeats: list the PDU Session Establishment procedures of the next window",
+     "verification": "New success procedures indicate an isolated event"
+    },
+    "smf-upf-health": {
+     "text": "Check the state of the SMF and UPF of the same core",
+     "verification": "SMF and UPF up, or the unavailable NF identified"
+    },
+    "wait-retry": {
+     "text": "Wait for the UE's new attempt (UERANSIM re-establishes a released session by itself) before intervening",
+     "verification": "A new successful PDU Session Establishment for the same UE"
+    },
+    "reattach-ue": {
+     "text": "If the failure persists for the same UE, manually re-attach that UE following the documented procedure",
+     "verification": "The UE's registration and PDU sessions are active again, with no new failure"
+    }
+   }
+  },
+  "pdu-session-unknown": {
+   "version": 1,
+   "items": {
+    "read-trace": {
+     "text": "Read the trace: which spans exist and which response is missing",
+     "verification": "The missing part of the procedure is identified"
+    },
+    "recheck-later": {
+     "text": "Read the procedure again after a few minutes: the outcome may become observable",
+     "verification": "The state becomes success or failure with a real code, or stays unknown"
+    },
+    "do-not-treat-as-failure": {
+     "text": "Do not treat the procedure as failed: no intervention until the outcome is observed",
+     "verification": "No action taken on the basis of an unknown outcome"
+    }
+   }
+  },
+  "backend-prometheus-unavailable": {
+   "version": 1,
+   "items": {
+    "backend-status": {
+     "text": "Check that Prometheus is reachable (backend state of the analytics-service) and the state of its pod",
+     "verification": "Prometheus reachable again"
+    },
+    "restore-backend": {
+     "text": "Manually restore Prometheus following the observability documentation; meanwhile, missing data do not indicate a network failure",
+     "verification": "The KPIs are available again and the incidents in state unknown are re-evaluated"
+    }
+   }
+  },
+  "backend-loki-unavailable": {
+   "version": 1,
+   "items": {
+    "backend-status": {
+     "text": "Check that Loki is reachable (backend state of the analytics-service) and the state of its pods",
+     "verification": "Loki reachable again"
+    },
+    "restore-backend": {
+     "text": "Manually restore Loki following the observability documentation; an absence of logs is not proof of an absence of errors",
+     "verification": "The log events are available again"
+    }
+   }
+  },
+  "backend-tempo-unavailable": {
+   "version": 1,
+   "items": {
+    "backend-status": {
+     "text": "Check that Tempo is reachable (backend state of the analytics-service) and the number of restarts of its pod",
+     "verification": "Tempo reachable again"
+    },
+    "restore-backend": {
+     "text": "Manually restore Tempo following the tracing documentation; meanwhile, the procedures cannot be classified",
+     "verification": "The procedures are classified again with their trace_id"
+    }
+   }
+  },
+  "nwdaf-abnormal-uncalibrated": {
+   "version": 1,
+   "items": {
+    "read-nwdaf": {
+     "text": "Read ABNORMAL_BEHAVIOUR and the core's other NWDAF analytics with their state and declared limits",
+     "verification": "The score is reported as an uncalibrated score, never as a probability"
+    },
+    "corroborate": {
+     "text": "Look for independent confirmation (KPIs, incidents, procedures) before considering the anomaly real",
+     "verification": "A second, concordant source exists or not"
+    },
+    "no-action-on-score": {
+     "text": "Do not intervene on the basis of the NWDAF score alone",
+     "verification": "No intervention without concordant operational evidence"
+    }
+   }
+  },
+  "nwdaf-pipeline-degraded": {
+   "version": 1,
+   "items": {
+    "pipeline-gates": {
+     "text": "Read the state of the core's five NWDAF analytics and of their update gates",
+     "verification": "The unavailable or stale analytics are identified"
+    },
+    "pipeline-procedure": {
+     "text": "Manually follow the documented quick check of the NWDAF pipeline; the 5G network may be healthy",
+     "verification": "The analytics are available again"
+    }
+   }
+  },
+  "insufficient-data": {
+   "version": 1,
+   "items": {
+    "sources": {
+     "text": "Identify which sources are missing and whether they are unavailable or simply without samples",
+     "verification": "Every missing source is classified"
+    },
+    "wider-window": {
+     "text": "Repeat the reading with a wider window, within 7 days",
+     "verification": "Sufficient data appear or not"
+    },
+    "no-diagnosis": {
+     "text": "Do not formulate a diagnosis or interventions while the data stay insufficient",
+     "verification": "The answer states unknown instead of a diagnosis"
+    }
+   }
+  },
+  "no-anomaly-detected": {
+   "version": 1,
+   "items": {
+    "routine-health": {
+     "text": "Routine check: NF state and KPIs in the window, no open incident",
+     "verification": "State up, KPIs normal and no open incident"
+    },
+    "anomaly-rules": {
+     "text": "Check that the NF's anomaly rules are normal and not unknown",
+     "verification": "No rule active, pending or recovering"
+    }
+   }
+  }
+ }
+}

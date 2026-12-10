@@ -1,0 +1,12 @@
+# Pinned exactly (services/README.md). The MCP SDK 2.3.0 speaks protocol revision 2026-07-28 (stateless
+# per-request envelope) and still negotiates the handshake-era revisions for older clients.
+mcp==2.3.0
+mcp-types==2.3.0
+httpx2==2.13.1
+pydantic==2.13.5
+starlette==1.7.0
+uvicorn==0.54.0
+prometheus-client==0.26.0
+opentelemetry-api==1.45.0
+opentelemetry-sdk==1.45.0
+opentelemetry-exporter-otlp-proto-http==1.45.0

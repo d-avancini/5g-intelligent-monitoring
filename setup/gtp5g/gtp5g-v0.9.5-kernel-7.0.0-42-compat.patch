@@ -1,0 +1,31 @@
+--- a/Makefile
++++ b/Makefile
+@@ -40,6 +40,14 @@
+ 
+ ccflags-y += -I $(MAKEFILE_DIR)/include
+ 
++# setup_udp_tunnel_sock() takes the struct sock instead of the struct socket on newer kernels (upstream change,
++# backported by Ubuntu in 7.0.0-42; 7.0.0-31 still takes the socket). LINUX_VERSION_CODE is 7.0.0 for both, so the
++# signature is detected from the headers.
++UDP_TUNNEL_SOCK_TAKES_SK := $(shell grep -s 'setup_udp_tunnel_sock.struct net \*net, struct sock \*sk' $(KDIR)/include/net/udp_tunnel.h)
++ifneq ($(UDP_TUNNEL_SOCK_TAKES_SK),)
++ccflags-y += -DGTP5G_UDP_TUNNEL_SOCK_TAKES_SK
++endif
++
+ 5G_MOD := src/gtp5g.o
+ 
+ 5G_LOG	:= src/log.o
+--- a/src/gtpu/encap.c
++++ b/src/gtpu/encap.c
+@@ -82,7 +82,11 @@
+     tuncfg.encap_rcv = gtp5g_encap_recv;
+     tuncfg.encap_destroy = gtp5g_encap_disable_locked;
+ 
++#ifdef GTP5G_UDP_TUNNEL_SOCK_TAKES_SK
++    setup_udp_tunnel_sock(sock_net(sock->sk), sock->sk, &tuncfg);
++#else
+     setup_udp_tunnel_sock(sock_net(sock->sk), sock, &tuncfg);
++#endif
+ 
+ out_sock:
+     release_sock(sock->sk);

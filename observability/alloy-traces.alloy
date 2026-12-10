@@ -1,0 +1,113 @@
+// Dedicated trace pipeline: NF --OTLP/HTTP:4318--> batch --OTLP/gRPC--> Tempo:4317.
+// Separate from the `alloy` DaemonSet that ships logs to Loki.
+otelcol.receiver.otlp "nf" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.transform.core.input]
+  }
+}
+
+// Resource attribute `core` (free5gc | oai), derived from service.name, so Grafana/TraceQL can filter with
+// resource.core = "free5gc" instead of a regex on service names. Only service names that identify a core are tagged.
+otelcol.processor.transform "core" {
+  error_mode = "ignore"
+  trace_statements {
+    context    = "resource"
+    statements = [
+      `set(attributes["core"], "free5gc") where IsMatch(attributes["service.name"], "^free5gc-")`,
+      `set(attributes["core"], "oai") where IsMatch(attributes["service.name"], "^oai-")`,
+    ]
+  }
+  output {
+    traces = [otelcol.processor.transform.core_span_copy.input]
+  }
+}
+
+// otelcol.connector.spanmetrics reads its `dimension`s from SPAN attributes, not resource attributes, so the
+// `core` set above (a resource attribute, used by TraceQL as resource.core) is copied onto every span's own
+// attributes here too -- purely so the connector can use it as a metric label. This adds two low-cardinality
+// span attributes (`core`, and the semconv fallbacks below); it changes nothing else about the spans/traces
+// exported to Tempo (same trace_id, same parentage, same content otherwise).
+//
+// free5GC's Go instrumentation (otelgin) only emits the LEGACY HTTP semconv names (`http.method`,
+// `http.status_code`); OAI's C++ instrumentation emits both legacy and the newer stable names
+// (`http.request.method`, `http.response.status_code`) -- confirmed on real spans of both cores, see
+// docs/oai-metrics.md. The connector's `dimension` blocks read one fixed attribute key each, so the legacy
+// names are copied into the stable ones here (only where the stable one is absent) instead of every metric
+// consumer having to know about both.
+otelcol.processor.transform "core_span_copy" {
+  error_mode = "ignore"
+  trace_statements {
+    context    = "span"
+    statements = [
+      `set(attributes["core"], resource.attributes["core"]) where resource.attributes["core"] != nil`,
+      `set(attributes["http.request.method"], attributes["http.method"]) where attributes["http.request.method"] == nil and attributes["http.method"] != nil`,
+      `set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.response.status_code"] == nil and attributes["http.status_code"] != nil`,
+    ]
+  }
+  output {
+    traces = [otelcol.processor.batch.default.input, otelcol.connector.spanmetrics.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  timeout = "2s"
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo.observability.svc.cluster.local:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+// RED metrics derived from REAL SBI spans (Fase "Milestone 4"): request rate, error rate and a duration
+// histogram, per core/service/route/method/status -- never a synthetic value. Only low-cardinality span
+// attributes are used as dimensions (no trace_id/span_id/SUPI/IMSI/UE IP/raw URL).
+otelcol.connector.spanmetrics "default" {
+  dimension {
+    name = "core"
+  }
+  dimension {
+    name    = "http.request.method"
+    default = "UNKNOWN"
+  }
+  dimension {
+    name    = "http.route"
+    default = "unknown"
+  }
+  dimension {
+    name    = "http.response.status_code"
+    default = "0"
+  }
+  histogram {
+    explicit {
+      buckets = ["5ms", "10ms", "25ms", "50ms", "100ms", "250ms", "500ms", "1s", "2.5s", "5s", "10s"]
+    }
+  }
+  namespace = "traces_spanmetrics"
+  output {
+    metrics = [otelcol.exporter.prometheus.default.input]
+  }
+}
+
+// Pushed via Prometheus remote-write (kube-prometheus-stack's Prometheus has
+// prometheusSpec.enableRemoteWriteReceiver: true, values/observability.yaml) -- span metrics are a small,
+// low-cardinality, low-rate stream (SBI calls only), not raw telemetry, so this does not "copy the trace
+// data permanently": only the aggregated counters/histogram exist in Prometheus, with its normal 3 d retention.
+otelcol.exporter.prometheus "default" {
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://monitoring-kube-prometheus-prometheus.observability.svc.cluster.local:9090/api/v1/write"
+  }
+}

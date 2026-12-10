@@ -1,0 +1,1550 @@
+diff --git a/go.mod b/go.mod
+index f564926f95779974d6f9dd3255f2580350467994..2d1b48c26beef6de049813f642be4743a6b0f4a5 100644
+--- a/go.mod
++++ b/go.mod
+@@ -9,6 +9,7 @@ require (
+ 	github.com/free5gc/nas v1.2.3
+ 	github.com/free5gc/ngap v1.1.3
+ 	github.com/free5gc/openapi v1.2.5-0.20260527003827-02dc71b4d94f
++	github.com/free5gc/otelbootstrap v0.0.0
+ 	github.com/free5gc/sctp v1.1.2
+ 	github.com/free5gc/util v1.3.2
+ 	github.com/gin-gonic/gin v1.10.0
+@@ -30,6 +31,7 @@ require (
+ 	github.com/beorn7/perks v1.0.1 // indirect
+ 	github.com/bytedance/sonic v1.11.6 // indirect
+ 	github.com/bytedance/sonic/loader v0.1.1 // indirect
++	github.com/cenkalti/backoff/v4 v4.2.1 // indirect
+ 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+ 	github.com/cloudwego/base64x v0.1.4 // indirect
+ 	github.com/cloudwego/iasm v0.2.0 // indirect
+@@ -44,7 +46,9 @@ require (
+ 	github.com/go-playground/validator/v10 v10.20.0 // indirect
+ 	github.com/goccy/go-json v0.10.2 // indirect
+ 	github.com/golang-jwt/jwt/v5 v5.2.2 // indirect
++	github.com/golang/protobuf v1.5.3 // indirect
+ 	github.com/gopherjs/gopherjs v1.17.2 // indirect
++	github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0 // indirect
+ 	github.com/h2non/gock v1.2.0 // indirect
+ 	github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 // indirect
+ 	github.com/json-iterator/go v1.1.12 // indirect
+@@ -67,17 +71,27 @@ require (
+ 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
+ 	github.com/ugorji/go/codec v1.2.12 // indirect
+ 	github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 // indirect
++	go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0 // indirect
+ 	go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0 // indirect
+ 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0 // indirect
+ 	go.opentelemetry.io/otel v1.24.0 // indirect
++	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0 // indirect
++	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0 // indirect
+ 	go.opentelemetry.io/otel/metric v1.24.0 // indirect
++	go.opentelemetry.io/otel/sdk v1.24.0 // indirect
+ 	go.opentelemetry.io/otel/trace v1.24.0 // indirect
++	go.opentelemetry.io/proto/otlp v1.1.0 // indirect
+ 	golang.org/x/arch v0.8.0 // indirect
+ 	golang.org/x/crypto v0.45.0 // indirect
+ 	golang.org/x/net v0.47.0 // indirect
+ 	golang.org/x/oauth2 v0.27.0 // indirect
+ 	golang.org/x/sys v0.38.0 // indirect
+ 	golang.org/x/text v0.31.0 // indirect
++	google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917 // indirect
++	google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917 // indirect
++	google.golang.org/grpc v1.61.1 // indirect
+ 	google.golang.org/protobuf v1.36.1 // indirect
+ 	gopkg.in/yaml.v3 v3.0.1 // indirect
+ )
++
++replace github.com/free5gc/otelbootstrap => ../otelbootstrap
+diff --git a/go.sum b/go.sum
+index 6f10ef2538100198432c0ac6e5606f3ccf1d5828..6a2e1d80b68a6b72e439b25a13b6535bafb6c24f 100644
+--- a/go.sum
++++ b/go.sum
+@@ -8,6 +8,8 @@ github.com/bytedance/sonic v1.11.6 h1:oUp34TzMlL+OY1OUWxHqsdkgC/Zfc85zGqw9siXjrc
+ github.com/bytedance/sonic v1.11.6/go.mod h1:LysEHSvpvDySVdC2f87zGWf6CIKJcAvqab1ZaiQtds4=
+ github.com/bytedance/sonic/loader v0.1.1 h1:c+e5Pt1k/cy5wMveRDyk2X4B9hF4g7an8N3zCYjJFNM=
+ github.com/bytedance/sonic/loader v0.1.1/go.mod h1:ncP89zfokxS5LZrJxl5z0UJcsk4M4yY2JpfqGeCtNLU=
++github.com/cenkalti/backoff/v4 v4.2.1 h1:y4OZtCnogmCPw98Zjyt5a6+QwPLGkiQsYW5oUqylYbM=
++github.com/cenkalti/backoff/v4 v4.2.1/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
+ github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
+ github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
+ github.com/cloudwego/base64x v0.1.4 h1:jwCgWpFanWmN8xoIUHa2rtzmkd5J2plF/dnLS6Xd/0Y=
+@@ -56,6 +58,10 @@ github.com/goccy/go-json v0.10.2 h1:CrxCmQqYDkv1z7lO7Wbh2HN93uovUHgrECaO5ZrCXAU=
+ github.com/goccy/go-json v0.10.2/go.mod h1:6MelG93GURQebXPDq3khkgXZkazVtN9CRI+MGFi0w8I=
+ github.com/golang-jwt/jwt/v5 v5.2.2 h1:Rl4B7itRWVtYIHFrSNd7vhTiz9UpLdi6gZhZ3wEeDy8=
+ github.com/golang-jwt/jwt/v5 v5.2.2/go.mod h1:pqrtFR0X4osieyHYxtmOUWsAWrfe1Q5UVIyoH402zdk=
++github.com/golang/protobuf v1.5.0/go.mod h1:FsONVRAS9T7sI+LIUmWTfcYkHO4aIWwzhcaSAoJOfIk=
++github.com/golang/protobuf v1.5.3 h1:KhyjKVUg7Usr/dYsdSqoFveMYd5ko72D+zANwlG1mmg=
++github.com/golang/protobuf v1.5.3/go.mod h1:XVQd3VNwM+JqD3oG2Ue2ip4fOMUkwXdXDdiuN0vRsmY=
++github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+ github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
+ github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+ github.com/google/gofuzz v1.0.0/go.mod h1:dBl0BpW6vV/+mYPU4Po3pmUjxk6FQPldtuIdl/M65Eg=
+@@ -63,6 +69,8 @@ github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
+ github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
+ github.com/gopherjs/gopherjs v1.17.2 h1:fQnZVsXk8uxXIStYb0N4bGk7jeyTalG/wsZjQ25dO0g=
+ github.com/gopherjs/gopherjs v1.17.2/go.mod h1:pRRIvn/QzFLrKfvEz3qUuEhtE/zLCWfreZ6J5gM2i+k=
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0 h1:Wqo399gCIufwto+VfwCSvsnfGpF/w5E9CNxSwbpD6No=
++github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.0/go.mod h1:qmOFXW2epJhM0qSnUUYpldc7gVz2KMQwJ/QYCDIa7XU=
+ github.com/h2non/gock v1.2.0 h1:K6ol8rfrRkUOefooBC8elXoaNGYkpp7y2qcxGG6BzUE=
+ github.com/h2non/gock v1.2.0/go.mod h1:tNhoxHYW2W42cYkYb1WqzdbYIieALC99kpYr7rH/BQk=
+ github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 h1:2VTzZjLZBgl62/EtslCrtky5vbi9dd7HrQPQIx6wqiw=
+@@ -147,16 +155,28 @@ github.com/urfave/cli/v2 v2.27.7 h1:bH59vdhbjLv3LAvIu6gd0usJHgoTTPhCFib8qqOwXYU=
+ github.com/urfave/cli/v2 v2.27.7/go.mod h1:CyNAG/xg+iAOg0N4MPGZqVmv2rCoP267496AOXUZjA4=
+ github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 h1:gEOO8jv9F4OT7lGCjxCBTO/36wtF6j2nSip77qHd4x4=
+ github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1/go.mod h1:Ohn+xnUBiLI6FVj/9LpzZWtj1/D6lUovWYBkxHVV3aM=
++go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0 h1:1f31+6grJmV3X4lxcEvUy13i5/kfDw1nJZwhd8mA4tg=
++go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.49.0/go.mod h1:1P/02zM3OwkX9uki+Wmxw3a5GVb6KUXRsa7m7bOC9Fg=
+ go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0 h1:RtcvQ4iw3w9NBB5yRwgA4sSa82rfId7n4atVpvKx3bY=
+ go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace v0.49.0/go.mod h1:f/PbKbRd4cdUICWell6DmzvVJ7QrmBgFrRHjXmAXbK4=
+ go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0 h1:jq9TW8u3so/bN+JPT166wjOI6/vQPF6Xe7nMNIltagk=
+ go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0/go.mod h1:p8pYQP+m5XfbZm9fxtSKAbM6oIllS7s2AfxrChvc7iw=
++go.opentelemetry.io/contrib/propagators/b3 v1.24.0 h1:n4xwCdTx3pZqZs2CjS/CUZAs03y3dZcGhC/FepKtEUY=
++go.opentelemetry.io/contrib/propagators/b3 v1.24.0/go.mod h1:k5wRxKRU2uXx2F8uNJ4TaonuEO/V7/5xoz7kdsDACT8=
+ go.opentelemetry.io/otel v1.24.0 h1:0LAOdjNmQeSTzGBzduGe/rU4tZhMwL5rWgtp9Ku5Jfo=
+ go.opentelemetry.io/otel v1.24.0/go.mod h1:W7b9Ozg4nkF5tWI5zsXkaKKDjdVjpD4oAt9Qi/MArHo=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0 h1:t6wl9SPayj+c7lEIFgm4ooDBZVb01IhLB4InpomhRw8=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.24.0/go.mod h1:iSDOcsnSA5INXzZtwaBPrKp/lWu/V14Dd+llD0oI2EA=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0 h1:Xw8U6u2f8DK2XAkGRFV7BBLENgnTGX9i4rQRxJf+/vs=
++go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0/go.mod h1:6KW1Fm6R/s6Z3PGXwSJN2K4eT6wQB3vXX6CVnYX9NmM=
+ go.opentelemetry.io/otel/metric v1.24.0 h1:6EhoGWWK28x1fbpA4tYTOWBkPefTDQnb8WSGXlc88kI=
+ go.opentelemetry.io/otel/metric v1.24.0/go.mod h1:VYhLe1rFfxuTXLgj4CBiyz+9WYBA8pNGJgDcSFRKBco=
++go.opentelemetry.io/otel/sdk v1.24.0 h1:YMPPDNymmQN3ZgczicBY3B6sf9n62Dlj9pWD3ucgoDw=
++go.opentelemetry.io/otel/sdk v1.24.0/go.mod h1:KVrIYw6tEubO9E96HQpcmpTKDVn9gdv35HoYiQWGDFg=
+ go.opentelemetry.io/otel/trace v1.24.0 h1:CsKnnL4dUAr/0llH9FKuc698G04IrpWV0MQA/Y1YELI=
+ go.opentelemetry.io/otel/trace v1.24.0/go.mod h1:HPc3Xr/cOApsBI154IU0OI0HJexz+aw5uPdbs3UCjNU=
++go.opentelemetry.io/proto/otlp v1.1.0 h1:2Di21piLrCqJ3U3eXGCTPHE9R8Nh+0uglSnOyxikMeI=
++go.opentelemetry.io/proto/otlp v1.1.0/go.mod h1:GpBHCBWiqvVLDqmHZsoMM3C5ySeKTC7ej/RNTae6MdY=
+ go.uber.org/mock v0.4.0 h1:VcM4ZOtdbR4f6VXfiOpwpVJDL6lCReaZ6mw31wqh7KU=
+ go.uber.org/mock v0.4.0/go.mod h1:a6FSlNadKUHUa9IP5Vyt1zh4fC7uAwxMutEAscFbkZc=
+ golang.org/x/arch v0.0.0-20210923205945-b76863e36670/go.mod h1:5om86z9Hs0C8fWVUuoMHwpExlXzs5Tkyp9hOrfG7pp8=
+@@ -175,6 +195,17 @@ golang.org/x/sys v0.38.0 h1:3yZWxaJjBmCWXqhN1qh02AkOnCQ1poK6oF+a7xWL6Gc=
+ golang.org/x/sys v0.38.0/go.mod h1:OgkHotnGiDImocRcuBABYBEXf8A9a87e/uXjp9XT3ks=
+ golang.org/x/text v0.31.0 h1:aC8ghyu4JhP8VojJ2lEHBnochRno1sgL6nEi9WGFGMM=
+ golang.org/x/text v0.31.0/go.mod h1:tKRAlv61yKIjGGHX/4tP1LTbc13YSec1pxVEWXzfoeM=
++golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
++google.golang.org/genproto v0.0.0-20231212172506-995d672761c0 h1:YJ5pD9rF8o9Qtta0Cmy9rdBwkSjrTCT6XTiUQVOtIos=
++google.golang.org/genproto v0.0.0-20231212172506-995d672761c0/go.mod h1:l/k7rMz0vFTBPy+tFSGvXEd3z+BcoG1k7EHbqm+YBsY=
++google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917 h1:rcS6EyEaoCO52hQDupoSfrxI3R6C2Tq741is7X8OvnM=
++google.golang.org/genproto/googleapis/api v0.0.0-20240102182953-50ed04b92917/go.mod h1:CmlNWB9lSezaYELKS5Ym1r44VrrbPUa7JTvw+6MbpJ0=
++google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917 h1:6G8oQ016D88m1xAKljMlBOOGWDZkes4kMhgGFlf8WcQ=
++google.golang.org/genproto/googleapis/rpc v0.0.0-20240102182953-50ed04b92917/go.mod h1:xtjpI3tXFPP051KaWnhvxkiubL/6dJ18vLVf7q2pTOU=
++google.golang.org/grpc v1.61.1 h1:kLAiWrZs7YeDM6MumDe7m3y4aM6wacLzM1Y/wiLP9XY=
++google.golang.org/grpc v1.61.1/go.mod h1:VUbo7IFqmF1QtCAstipjG0GIoq49KvMe9+h1jFLBNJs=
++google.golang.org/protobuf v1.26.0-rc.1/go.mod h1:jlhhOSvTdKEhbULTjvd4ARK9grFBp09yW+WbY/TyQbw=
++google.golang.org/protobuf v1.26.0/go.mod h1:9q0QmTI4eRPtz6boOQmLYwt+qCgq0jsYwAQnmE0givc=
+ google.golang.org/protobuf v1.36.1 h1:yBPeRvTftaleIgM3PZ/WBIZ7XM/eEYAaEyCwvyjq/gk=
+ google.golang.org/protobuf v1.36.1/go.mod h1:9fA7Ob0pmnwhb644+1+CVWFRbNajQ6iRojtC/QF5bRE=
+ gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
+diff --git a/internal/context/gmm_metrics.go b/internal/context/gmm_metrics.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..48b53f0d202c81cb10881b442b78f962f277b327
+--- /dev/null
++++ b/internal/context/gmm_metrics.go
+@@ -0,0 +1,25 @@
++package context
++
++import (
++	business_metrics "github.com/free5gc/amf/internal/metrics/business"
++)
++
++func init() {
++	// ue_gmm_state_count is computed from the GMM state of the UE contexts really present in the UE pool
++	business_metrics.SetGmmStateSource(func() map[business_metrics.GmmStateKey]float64 {
++		out := map[business_metrics.GmmStateKey]float64{}
++		GetSelf().UePool.Range(func(_, v interface{}) bool {
++			ue, ok := v.(*AmfUe)
++			if !ok || ue == nil {
++				return true
++			}
++			for accessType, state := range ue.State {
++				if state != nil {
++					out[business_metrics.GmmStateKey{AccessType: string(accessType), State: string(state.Current())}]++
++				}
++			}
++			return true
++		})
++		return out
++	})
++}
+diff --git a/internal/context/gmm_metrics_test.go b/internal/context/gmm_metrics_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b45c43bb7fb6f991f58fb2b8ed0ac9f5bebf6e36
+--- /dev/null
++++ b/internal/context/gmm_metrics_test.go
+@@ -0,0 +1,56 @@
++package context
++
++import (
++	"testing"
++
++	"github.com/free5gc/openapi/models"
++	"github.com/free5gc/util/fsm"
++
++	business_metrics "github.com/free5gc/amf/internal/metrics/business"
++)
++
++func registered() float64 {
++	return business_metrics.GmmStateCounts()[business_metrics.GmmStateKey{AccessType: "3GPP_ACCESS", State: "Registered"}]
++}
++
++// The gauge follows the GMM state of the UE contexts really held by the UE pool: a context removed while Registered
++// (no state exit, e.g. replaced after a UE pod restart) leaves the count, which the event-driven gauge never did.
++func TestGmmStateCountFollowsUePool(t *testing.T) {
++	self := GetSelf()
++	base := registered()
++	ues := map[string]*AmfUe{}
++	for _, supi := range []string{"imsi-test-gmm-1", "imsi-test-gmm-2", "imsi-test-gmm-3"} {
++		ue := &AmfUe{State: map[models.AccessType]*fsm.State{
++			models.AccessType__3_GPP_ACCESS:    fsm.NewState(Registered),
++			models.AccessType_NON_3_GPP_ACCESS: fsm.NewState(Deregistered),
++		}}
++		self.UePool.Store(supi, ue)
++		ues[supi] = ue
++	}
++	defer func() {
++		for supi := range ues {
++			self.UePool.Delete(supi)
++		}
++	}()
++	if got := registered() - base; got != 3 {
++		t.Fatalf("expected +3 Registered, got %v", got)
++	}
++	ues["imsi-test-gmm-2"].State[models.AccessType__3_GPP_ACCESS].Set(Authentication)
++	if got := registered() - base; got != 2 {
++		t.Fatalf("expected +2 Registered after a re-authentication, got %v", got)
++	}
++	auth := business_metrics.GmmStateCounts()[business_metrics.GmmStateKey{AccessType: "3GPP_ACCESS", State: "Authentication"}]
++	if auth < 1 {
++		t.Fatalf("expected the UE in Authentication to be counted, got %v", auth)
++	}
++	self.UePool.Delete("imsi-test-gmm-1") // context dropped while Registered, without any state exit
++	if got := registered() - base; got != 1 {
++		t.Fatalf("expected +1 Registered after the context was dropped, got %v", got)
++	}
++	// re-registration of the same SUPI with a new context (the lab's 5-for-3 case): still one per UE
++	self.UePool.Store("imsi-test-gmm-3", &AmfUe{State: map[models.AccessType]*fsm.State{
++		models.AccessType__3_GPP_ACCESS: fsm.NewState(Registered)}})
++	if got := registered() - base; got != 1 {
++		t.Fatalf("expected +1 Registered after a context replacement, got %v", got)
++	}
++}
+diff --git a/internal/context/pdu_metrics.go b/internal/context/pdu_metrics.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbeee0ac13b00c863fa976eb4b0a9babb50d7add
+--- /dev/null
++++ b/internal/context/pdu_metrics.go
+@@ -0,0 +1,26 @@
++package context
++
++import (
++	business_metrics "github.com/free5gc/amf/internal/metrics/business"
++)
++
++func init() {
++	// active_pdu_session_current_count is computed from the SM contexts really present in the UE pool
++	business_metrics.SetActivePduSessionSource(func(accessType string) float64 {
++		n := 0
++		GetSelf().UePool.Range(func(_, v interface{}) bool {
++			ue, ok := v.(*AmfUe)
++			if !ok || ue == nil {
++				return true
++			}
++			ue.SmContextList.Range(func(_, c interface{}) bool {
++				if sc, ok := c.(*SmContext); ok && sc != nil && string(sc.accessType) == accessType {
++					n++
++				}
++				return true
++			})
++			return true
++		})
++		return float64(n)
++	})
++}
+diff --git a/internal/context/smcontext_metrics_test.go b/internal/context/smcontext_metrics_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d1933cff2b358d0f54d2f075df402f36707757c
+--- /dev/null
++++ b/internal/context/smcontext_metrics_test.go
+@@ -0,0 +1,32 @@
++package context
++
++import (
++	"testing"
++
++	business_metrics "github.com/free5gc/amf/internal/metrics/business"
++)
++
++// The gauge follows the SM contexts really held by the UE pool, whatever happened to them
++// (overwrite on re-establishment, delete of an absent id, UE dropped from the pool).
++func TestActivePduSessionsFollowsUePool(t *testing.T) {
++	self := GetSelf()
++	ue := &AmfUe{}
++	self.UePool.Store("imsi-test-gauge", ue)
++	defer self.UePool.Delete("imsi-test-gauge")
++	base := business_metrics.ActivePduSessions("3GPP_ACCESS")
++	ue.StoreSmContext(1, &SmContext{accessType: "3GPP_ACCESS"})
++	ue.StoreSmContext(2, &SmContext{accessType: "3GPP_ACCESS"})
++	ue.StoreSmContext(2, &SmContext{accessType: "3GPP_ACCESS"}) // re-establishment of the same id
++	if got := business_metrics.ActivePduSessions("3GPP_ACCESS") - base; got != 2 {
++		t.Fatalf("expected +2 sessions, got %v", got)
++	}
++	ue.DeleteSmContext(1, "3GPP_ACCESS")
++	ue.DeleteSmContext(1, "3GPP_ACCESS") // absent id
++	if got := business_metrics.ActivePduSessions("3GPP_ACCESS") - base; got != 1 {
++		t.Fatalf("expected +1 session after delete, got %v", got)
++	}
++	self.UePool.Delete("imsi-test-gauge") // UE dropped without any release event
++	if got := business_metrics.ActivePduSessions("3GPP_ACCESS") - base; got != 0 {
++		t.Fatalf("expected back to base, got %v", got)
++	}
++}
+diff --git a/internal/metrics/business/pdu.go b/internal/metrics/business/pdu.go
+index fb82ed176abca72b0e8c4cf7668e96813f228066..24865551b7b52e2470742392a5b9d5933a0275a3 100644
+--- a/internal/metrics/business/pdu.go
++++ b/internal/metrics/business/pdu.go
+@@ -1,6 +1,8 @@
+ package business
+ 
+ import (
++	"sync/atomic"
++
+ 	"github.com/prometheus/client_golang/prometheus"
+ 
+ 	"github.com/free5gc/openapi/models"
+@@ -8,9 +10,10 @@ import (
+ )
+ 
+ var (
+-	// pduSessionActiveGauge Gauge for the number of PDU Session that are currently active in the AMF, labeled by
+-	// AccessType
+-	pduSessionActiveGauge *prometheus.GaugeVec
++	// activePduSource returns the number of PDU sessions currently held by the AMF for an access type. The gauge is
++	// computed from that state at scrape time: counting creation/release events drifts after re-establishments,
++	// gNB/UE restarts and contexts dropped without a release event.
++	activePduSource atomic.Value // func(accessType string) float64
+ 	// pduSessionEventCounter Counter for PDU Session event (creation, release), labeled by AccessType and type of event.
+ 	pduSessionEventCounter *prometheus.CounterVec
+ )
+@@ -18,23 +21,16 @@ var (
+ func GetPDUHandlerMetrics(namespace string) []prometheus.Collector {
+ 	var collectors []prometheus.Collector
+ 
+-	pduSessionActiveGauge = prometheus.NewGaugeVec(
+-		prometheus.GaugeOpts{
+-			Namespace: namespace,
+-			Subsystem: SUBSYSTEM_NAME,
+-			Name:      PDU_SESSION_ACTIVE_GAUGE_NAME,
+-			Help:      PDU_SESSION_ACTIVE_GAUGE_DESC,
+-		}, []string{PDU_SESSION_ACCESS_TYPE_LABEL},
+-	)
+-
+-	pduSessionActiveGauge.With(prometheus.Labels{
+-		PDU_SESSION_ACCESS_TYPE_LABEL: string(models.AccessType__3_GPP_ACCESS),
+-	}).Set(0)
+-	pduSessionActiveGauge.With(prometheus.Labels{
+-		PDU_SESSION_ACCESS_TYPE_LABEL: string(models.AccessType_NON_3_GPP_ACCESS),
+-	}).Set(0)
+-
+-	collectors = append(collectors, pduSessionActiveGauge)
++	for _, at := range []string{string(models.AccessType__3_GPP_ACCESS), string(models.AccessType_NON_3_GPP_ACCESS)} {
++		accessType := at
++		collectors = append(collectors, prometheus.NewGaugeFunc(prometheus.GaugeOpts{
++			Namespace:   namespace,
++			Subsystem:   SUBSYSTEM_NAME,
++			Name:        PDU_SESSION_ACTIVE_GAUGE_NAME,
++			Help:        PDU_SESSION_ACTIVE_GAUGE_DESC,
++			ConstLabels: prometheus.Labels{PDU_SESSION_ACCESS_TYPE_LABEL: accessType},
++		}, func() float64 { return ActivePduSessions(accessType) }))
++	}
+ 
+ 	pduSessionEventCounter = prometheus.NewCounterVec(
+ 		prometheus.CounterOpts{
+@@ -50,27 +46,19 @@ func GetPDUHandlerMetrics(namespace string) []prometheus.Collector {
+ 	return collectors
+ }
+ 
+-func incrActivePduSession(accessType string) {
+-	if utils.IsBusinessMetricsEnabled() && IsPduMetricsEnabled() {
+-		pduSessionActiveGauge.With(prometheus.Labels{PDU_SESSION_ACCESS_TYPE_LABEL: accessType}).Inc()
+-	}
+-}
++// SetActivePduSessionSource registers the function that counts the PDU sessions really held by the AMF.
++func SetActivePduSessionSource(f func(accessType string) float64) { activePduSource.Store(f) }
+ 
+-func decrActivePduSession(accessType string) {
+-	if utils.IsBusinessMetricsEnabled() && IsPduMetricsEnabled() {
+-		pduSessionActiveGauge.With(prometheus.Labels{PDU_SESSION_ACCESS_TYPE_LABEL: accessType}).Dec()
++// ActivePduSessions is the current number of PDU sessions of an access type (0 until a source is registered).
++func ActivePduSessions(accessType string) float64 {
++	if f, ok := activePduSource.Load().(func(string) float64); ok {
++		return f(accessType)
+ 	}
++	return 0
+ }
+ 
+ func IncrPduSessionEventCounter(accessType string, event string) {
+ 	if utils.IsBusinessMetricsEnabled() && IsPduMetricsEnabled() {
+-		switch event {
+-		case PDU_SESSION_CREATION_EVENT:
+-			incrActivePduSession(accessType)
+-		case PDU_SESSION_RELEASE_EVENT:
+-			decrActivePduSession(accessType)
+-		}
+-
+ 		pduSessionEventCounter.With(prometheus.Labels{
+ 			PDU_SESSION_ACCESS_TYPE_LABEL: accessType,
+ 			PDU_SESSION_EVENT_LABEL:       event,
+diff --git a/internal/metrics/business/states.go b/internal/metrics/business/states.go
+index 4d3e5ba423085c1b43b25ad8196e000425b03858..fb298250d8a1d5e923473a704f314afda0908140 100644
+--- a/internal/metrics/business/states.go
++++ b/internal/metrics/business/states.go
+@@ -1,17 +1,27 @@
+ package business
+ 
+ import (
++	"sync/atomic"
+ 	"time"
+ 
+ 	"github.com/prometheus/client_golang/prometheus"
+ 
++	"github.com/free5gc/openapi/models"
+ 	"github.com/free5gc/util/metrics/utils"
+ )
+ 
++// GmmStateKey identifies one series of ue_gmm_state_count.
++type GmmStateKey struct{ AccessType, State string }
++
++// GmmStates are the states the gauge exports (as before: Deregistered UEs are not counted).
++var GmmStates = []string{"Authentication", "SecurityMode", "ContextSetup", "Registered", "DeregistrationInitiated"}
++
+ var (
+-	// GmmStateGauge Gauge for number of UEs in each GMM state, labeled by state name (and access type)
+-	// labeled by AccessType and GMM state.
+-	GmmStateGauge *prometheus.GaugeVec
++	// gmmStateSource returns the number of UE contexts the AMF really holds per access type and current GMM state. The
++	// gauge is computed from that state at scrape time: incrementing on state entry and decrementing on exit drifted
++	// upward whenever a context was removed while Registered (AmfUe.Remove runs no state exit), e.g. a UE that
++	// registers again after a pod restart without deregistering -- 5 Registered for 3 UEs in the lab (2026-10-09).
++	gmmStateSource atomic.Value // func() map[GmmStateKey]float64
+ 	// GmmTransitionCounter Counter for GMM state transitions,
+ 	// labeled by from_states to to_state
+ 	GmmTransitionCounter *prometheus.CounterVec
+@@ -23,17 +33,9 @@ var (
+ func GetGMMStatesHandlerMetrics(namespace string) []prometheus.Collector {
+ 	var collectors []prometheus.Collector
+ 
+-	GmmStateGauge = prometheus.NewGaugeVec(
+-		prometheus.GaugeOpts{
+-			Namespace: namespace,
+-			Subsystem: SUBSYSTEM_NAME,
+-			Name:      GMM_STATE_GAUGE_NAME,
+-			Help:      GMM_STATE_GAUGE_DESC,
+-		},
+-		[]string{GMM_STATE_ACCESS_TYPE_LABEL, GMM_STATE_LABEL},
+-	)
+-
+-	collectors = append(collectors, GmmStateGauge)
++	collectors = append(collectors, &gmmStateCollector{desc: prometheus.NewDesc(
++		prometheus.BuildFQName(namespace, SUBSYSTEM_NAME, GMM_STATE_GAUGE_NAME), GMM_STATE_GAUGE_DESC,
++		[]string{GMM_STATE_ACCESS_TYPE_LABEL, GMM_STATE_LABEL}, nil)})
+ 
+ 	GmmTransitionCounter = prometheus.NewCounterVec(
+ 		prometheus.CounterOpts{
+@@ -79,22 +81,37 @@ func IncrGmmTransitionCounter(fromState string, toState string) {
+ 	}
+ }
+ 
+-func IncrGmmStateGauge(accessType string, state string) {
+-	if utils.IsBusinessMetricsEnabled() && IsGmmStateMetricsEnabled() {
+-		GmmStateGauge.With(prometheus.Labels{
+-			GMM_STATE_ACCESS_TYPE_LABEL: accessType,
+-			GMM_STATE_LABEL:             state,
+-		}).Add(1)
++// gmmStateCollector exports ue_gmm_state_count from the UE contexts held at scrape time (gmmStateSource).
++type gmmStateCollector struct{ desc *prometheus.Desc }
++
++func (c *gmmStateCollector) Describe(ch chan<- *prometheus.Desc) { ch <- c.desc }
++
++func (c *gmmStateCollector) Collect(ch chan<- prometheus.Metric) {
++	counts := GmmStateCounts()
++	for _, at := range []string{string(models.AccessType__3_GPP_ACCESS), string(models.AccessType_NON_3_GPP_ACCESS)} {
++		for _, st := range GmmStates {
++			ch <- prometheus.MustNewConstMetric(c.desc, prometheus.GaugeValue, counts[GmmStateKey{at, st}], at, st)
++		}
++	}
++}
++
++// SetGmmStateSource registers the function that counts the UE contexts really held per access type and GMM state.
++func SetGmmStateSource(f func() map[GmmStateKey]float64) { gmmStateSource.Store(f) }
++
++// GmmStateCounts is the current number of UE contexts per access type and GMM state (empty until a source is registered).
++func GmmStateCounts() map[GmmStateKey]float64 {
++	if f, ok := gmmStateSource.Load().(func() map[GmmStateKey]float64); ok {
++		return f()
+ 	}
++	return map[GmmStateKey]float64{}
+ }
+ 
++// IncrGmmStateGauge is kept for the state machine call sites: the gauge is computed at scrape time.
++func IncrGmmStateGauge(accessType string, state string) {}
++
++// DecrGmmStateGauge records how long the UE stayed in the state it leaves (the gauge itself is computed at scrape time).
+ func DecrGmmStateGauge(accessType string, state string, enterTime time.Time) {
+ 	if utils.IsBusinessMetricsEnabled() && IsGmmStateMetricsEnabled() {
+-		GmmStateGauge.With(prometheus.Labels{
+-			GMM_STATE_ACCESS_TYPE_LABEL: accessType,
+-			GMM_STATE_LABEL:             state,
+-		}).Dec()
+-
+ 		ObserveGmmTransitionDuration(accessType, state, enterTime)
+ 	}
+ }
+diff --git a/internal/metrics/business/states_test.go b/internal/metrics/business/states_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbbdda59264441f7e2a1e471141f1ac212fbc91f
+--- /dev/null
++++ b/internal/metrics/business/states_test.go
+@@ -0,0 +1,51 @@
++package business
++
++import (
++	"testing"
++
++	"github.com/prometheus/client_golang/prometheus"
++	dto "github.com/prometheus/client_model/go"
++)
++
++// The exported series are exactly what the source counts, every known state of both access types, zero included.
++func TestGmmStateCollectorExportsTheSourceCounts(t *testing.T) {
++	SetGmmStateSource(func() map[GmmStateKey]float64 {
++		return map[GmmStateKey]float64{{"3GPP_ACCESS", "Registered"}: 3, {"3GPP_ACCESS", "Authentication"}: 1}
++	})
++	defer SetGmmStateSource(func() map[GmmStateKey]float64 { return map[GmmStateKey]float64{} })
++	reg := prometheus.NewRegistry()
++	for _, c := range GetGMMStatesHandlerMetrics("free5gc") {
++		reg.MustRegister(c)
++	}
++	mfs, err := reg.Gather()
++	if err != nil {
++		t.Fatal(err)
++	}
++	got := map[GmmStateKey]float64{}
++	n := 0
++	for _, mf := range mfs {
++		if mf.GetName() != "free5gc_amf_business_ue_gmm_state_count" {
++			continue
++		}
++		for _, m := range mf.GetMetric() {
++			n++
++			got[GmmStateKey{label(m, GMM_STATE_ACCESS_TYPE_LABEL), label(m, GMM_STATE_LABEL)}] = m.GetGauge().GetValue()
++		}
++	}
++	if n != 2*len(GmmStates) {
++		t.Fatalf("expected %d series, got %d", 2*len(GmmStates), n)
++	}
++	if got[GmmStateKey{"3GPP_ACCESS", "Registered"}] != 3 || got[GmmStateKey{"3GPP_ACCESS", "Authentication"}] != 1 ||
++		got[GmmStateKey{"NON_3GPP_ACCESS", "Registered"}] != 0 {
++		t.Fatalf("unexpected values: %v", got)
++	}
++}
++
++func label(m *dto.Metric, name string) string {
++	for _, l := range m.GetLabel() {
++		if l.GetName() == name {
++			return l.GetValue()
++		}
++	}
++	return ""
++}
+diff --git a/internal/ngap/message/send_test.go.test b/internal/ngap/message/send_test.go.test
+deleted file mode 100644
+index aa24fcf44bac1abdee756128329f74f9ab88fd0f..0000000000000000000000000000000000000000
+--- a/internal/ngap/message/send_test.go.test
++++ /dev/null
+@@ -1,807 +0,0 @@
+-package message_test
+-
+-import (
+-	"github.com/free5gc/CommonConsumerTestData/AMF/TestAmf"
+-	"github.com/free5gc/CommonConsumerTestData/AMF/TestComm"
+-	"github.com/free5gc/amf/handler"
+-	"github.com/free5gc/amf/internal/context"
+-	gmm_message "github.com/free5gc/amf/internal/gmm/message"
+-	"github.com/free5gc/amf/internal/logger"
+-	ngap_message "github.com/free5gc/amf/internal/ngap/message"
+-	"github.com/free5gc/amf/internal/util"
+-	"github.com/free5gc/aper"
+-	"github.com/free5gc/nas/nasMessage"
+-	"github.com/free5gc/nas/nasTestpacket"
+-	"github.com/free5gc/nas/nasType"
+-	"github.com/free5gc/ngap"
+-	"github.com/free5gc/ngap/ngapConvert"
+-	"github.com/free5gc/ngap/ngapType"
+-	"github.com/free5gc/openapi/models"
+-	"github.com/free5gc/util/httpwrapper"
+-	"encoding/hex"
+-	smf_handler "free5gc/src/smf/handler"
+-	"free5gc/src/smf/pdusession"
+-	"free5gc/src/test/ngapTestpacket"
+-	"testing"
+-	"time"
+-
+-	"github.com/free5gc/sctp"
+-)
+-
+-var ran *context.AmfRan
+-
+-func init() {
+-	go handler.Handle()
+-	go smf_handler.Handle()
+-	go func() {
+-		router := pdusession.NewRouter()
+-		server, err := httpwrapper.NewHttp2Server(":29502", TestAmf.AmfLogPath, router)
+-		if err == nil && server != nil {
+-			err = server.ListenAndServeTLS(TestAmf.AmfDefaultPemPath, TestAmf.AmfDefaultKeyPath)
+-		}
+-		if err != nil {
+-			logger.NgapLog.Error(err.Error())
+-		}
+-	}()
+-	TestAmf.SctpSever()
+-	TestAmf.AmfInit()
+-	TestAmf.SctpConnectToServer(models.AccessType__3_GPP_ACCESS)
+-	ran, _ = TestAmf.TestAmf.AmfRanFindByConn(TestAmf.Conn)
+-}
+-
+-func TestSendNGSetupResponse(t *testing.T) {
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ngap_message.SendNGSetupResponse(ran)
+-}
+-
+-func TestSendNGSetupFailure(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	cause := ngapType.Cause{
+-		Present: ngapType.CausePresentMisc,
+-		Misc: &ngapType.CauseMisc{
+-			Value: ngapType.CauseMiscPresentUnspecified,
+-		},
+-	}
+-
+-	ngap_message.SendNGSetupFailure(ran, cause)
+-}
+-
+-func TestSendNGReset(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	cause := ngapType.Cause{
+-		Present: ngapType.CausePresentMisc,
+-		Misc: &ngapType.CauseMisc{
+-			Value: ngapType.CauseMiscPresentUnspecified,
+-		},
+-	}
+-
+-	ngap_message.SendNGReset(ran, cause, nil)
+-}
+-
+-func TestSendNGResetAcknowledge(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	AmfUeNgapID := ngapType.AMFUENGAPID{Value: 13}
+-	RanUeNgapID := ngapType.RANUENGAPID{Value: 14}
+-	item := ngapType.UEAssociatedLogicalNGConnectionItem{
+-		AMFUENGAPID: &AmfUeNgapID,
+-		RANUENGAPID: &RanUeNgapID,
+-	}
+-
+-	partOfNGInterface := ngapType.UEAssociatedLogicalNGConnectionList{
+-		List: []ngapType.UEAssociatedLogicalNGConnectionItem{
+-			item,
+-		},
+-	}
+-
+-	ngap_message.SendNGResetAcknowledge(ran, &partOfNGInterface, nil)
+-}
+-
+-func TestSendDownlinkNasTransport(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	nasPdu, err := gmm_message.BuildIdentityRequest(nasMessage.MobileIdentity5GSTypeSuci)
+-	if err != nil {
+-		t.Error(err.Error())
+-	}
+-	ngap_message.SendDownlinkNasTransport(ue.RanUe[models.AccessType__3_GPP_ACCESS], nasPdu, nil)
+-}
+-
+-func TestSendPDUSessionResourceReleaseCommand(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	transfer := TestComm.GetPDUSessionResourceReleaseCommandTransfer()
+-	pduSessionResourceToReleaseListRelCmd := ngapType.PDUSessionResourceToReleaseListRelCmd{}
+-
+-	item := ngapType.PDUSessionResourceToReleaseItemRelCmd{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 10,
+-		},
+-		PDUSessionResourceReleaseCommandTransfer: transfer,
+-		// TODO: use real PDUSessionResourceSetupRequestTransfer
+-		// PDUSessionResourceSetupRequestTransfer: aper.OctetString("\x01\x02\x03"),
+-	}
+-	pduSessionResourceToReleaseListRelCmd.List = append(pduSessionResourceToReleaseListRelCmd.List, item)
+-
+-	ngap_message.SendPDUSessionResourceReleaseCommand(ue.RanUe[models.AccessType__3_GPP_ACCESS], []byte{12}, pduSessionResourceToReleaseListRelCmd)
+-}
+-
+-func TestSendUEContextReleaseCommand(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	ngap_message.SendUEContextReleaseCommand(ue.RanUe[models.AccessType__3_GPP_ACCESS], context.UeContextN2NormalRelease, ngapType.CausePresentMisc, ngapType.CauseMiscPresentUnspecified)
+-}
+-
+-func TestSendErrorIndication(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	amfUeNgapID := int64(123)
+-	ranUeNgapID := int64(456)
+-
+-	cause := ngapType.Cause{
+-		Present: ngapType.CausePresentMisc,
+-		Misc: &ngapType.CauseMisc{
+-			Value: ngapType.CauseMiscPresentUnspecified,
+-		},
+-	}
+-
+-	ngap_message.SendErrorIndication(ran, &amfUeNgapID, &ranUeNgapID, &cause, nil)
+-}
+-
+-func TestSendUERadioCapabilityCheckRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	ngap_message.SendUERadioCapabilityCheckRequest(ue.RanUe[models.AccessType__3_GPP_ACCESS])
+-}
+-
+-func TestSendHandoverCancelAcknowledge(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	ngap_message.SendHandoverCancelAcknowledge(ue.RanUe[models.AccessType__3_GPP_ACCESS], nil)
+-}
+-
+-func TestSendPDUSessionResourceSetupRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	// nasPdu := []byte{0x01, 0x02}
+-	pduSessionResourceSetupListSUReq := ngapType.PDUSessionResourceSetupListSUReq{}
+-
+-	item := ngapType.PDUSessionResourceSetupItemSUReq{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 1,
+-		},
+-		SNSSAI: ngapType.SNSSAI{
+-			SST: ngapType.SST{
+-				Value: aper.OctetString("\x01"),
+-			},
+-		},
+-		// TODO: use real PDUSessionResourceSetupRequestTransfer
+-		// PDUSessionResourceSetupRequestTransfer: aper.OctetString("\x01\x02\x03"),
+-	}
+-
+-	pduSessionResourceSetupListSUReq.List = append(pduSessionResourceSetupListSUReq.List, item)
+-
+-	ngap_message.SendPDUSessionResourceSetupRequest(ue.RanUe[models.AccessType__3_GPP_ACCESS], nil, pduSessionResourceSetupListSUReq)
+-}
+-
+-func TestSendPDUSessionResourceModifyConfirm(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].AmfUeNgapId = 1
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].RanUeNgapId = 2
+-	pduSessionResourceModifyConfirmList := ngapType.PDUSessionResourceModifyListModCfm{}
+-	item := ngapType.PDUSessionResourceModifyItemModCfm{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 10,
+-		},
+-		// TODO: use real transfer
+-		PDUSessionResourceModifyConfirmTransfer: aper.OctetString("\x01\x02"),
+-	}
+-	pduSessionResourceModifyConfirmList.List = append(pduSessionResourceModifyConfirmList.List, item)
+-
+-	pduSessionResourceFailedToModifyListModCfm := ngapType.PDUSessionResourceFailedToModifyListModCfm{}
+-	item2 := ngapType.PDUSessionResourceFailedToModifyItemModCfm{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 5,
+-		},
+-		// TODO: use real transfer
+-		PDUSessionResourceModifyIndicationUnsuccessfulTransfer: aper.OctetString("\x01\x02"),
+-	}
+-	pduSessionResourceFailedToModifyListModCfm.List = append(pduSessionResourceFailedToModifyListModCfm.List, item2)
+-
+-	ngap_message.SendPDUSessionResourceModifyConfirm(ue.RanUe[models.AccessType__3_GPP_ACCESS], pduSessionResourceModifyConfirmList, pduSessionResourceFailedToModifyListModCfm, nil)
+-}
+-
+-func TestSendPDUSessionResourceModifyRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	pduModifyRequestList := ngapType.PDUSessionResourceModifyListModReq{}
+-	item := ngapType.PDUSessionResourceModifyItemModReq{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 1,
+-		},
+-		NASPDU: &ngapType.NASPDU{
+-			// TODO: use real nas pdu
+-			Value: aper.OctetString("\x01\x02"),
+-		},
+-		// TODO: use real transfer
+-		PDUSessionResourceModifyRequestTransfer: aper.OctetString("\x01\x02\x03"),
+-	}
+-
+-	pduModifyRequestList.List = append(pduModifyRequestList.List, item)
+-
+-	ngap_message.SendPDUSessionResourceModifyRequest(ue.RanUe[models.AccessType__3_GPP_ACCESS], pduModifyRequestList)
+-}
+-
+-func TestSendInitialContextSetupRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.DerivateAnKey(models.AccessType__3_GPP_ACCESS)
+-	ue.PlmnId = models.PlmnId{
+-		Mcc: "208",
+-		Mnc: "93",
+-	}
+-
+-	ue.AmPolicyAssociation = &models.PolicyAssociation{}
+-	ue.AmPolicyAssociation.ServAreaRes = &models.ServiceAreaRestriction{}
+-	ue.AmPolicyAssociation.ServAreaRes.Areas = append(ue.AmPolicyAssociation.ServAreaRes.Areas, models.Area{
+-		Tacs: []string{
+-			"000102",
+-		},
+-	})
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].OldAmfName = "OldAMF"
+-	ngap_message.SendInitialContextSetupRequest(ue, ue.GetAnType(), nil, nil, nil, nil, nil)
+-}
+-
+-func TestSendUEContextModificationRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	oldAmfUeNgapID := int64(1234)
+-
+-	emergencyFallbackIndicator := ngapType.EmergencyFallbackIndicator{}
+-	emergencyFallbackIndicator.EmergencyFallbackRequestIndicator.Value = ngapType.EmergencyFallbackRequestIndicatorPresentEmergencyFallbackRequested
+-	emergencyFallbackIndicator.EmergencyServiceTargetCN = new(ngapType.EmergencyServiceTargetCN)
+-	emergencyFallbackIndicator.EmergencyServiceTargetCN.Value = ngapType.EmergencyServiceTargetCNPresentFiveGC
+-
+-	ngap_message.SendUEContextModificationRequest(ue, models.AccessType__3_GPP_ACCESS, &oldAmfUeNgapID, nil, nil, nil, &emergencyFallbackIndicator)
+-}
+-
+-func TestSendHandoverCommand(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	pduSessionResourceHandoverList := ngapType.PDUSessionResourceHandoverList{}
+-	pduSessionResourceToReleaseList := ngapType.PDUSessionResourceToReleaseListHOCmd{}
+-
+-	item1 := ngapType.PDUSessionResourceHandoverItem{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 10,
+-		},
+-		// TODO: use real transfer
+-		HandoverCommandTransfer: aper.OctetString("\x01\x02\x03"),
+-	}
+-	pduSessionResourceHandoverList.List = append(pduSessionResourceHandoverList.List, item1)
+-
+-	item2 := ngapType.PDUSessionResourceToReleaseItemHOCmd{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 5,
+-		},
+-		// TODO: use real transfer
+-		HandoverPreparationUnsuccessfulTransfer: aper.OctetString("\x01\x02"),
+-	}
+-	pduSessionResourceToReleaseList.List = append(pduSessionResourceToReleaseList.List, item2)
+-
+-	container := ngapType.TargetToSourceTransparentContainer{
+-		Value: []byte{0x00, 0x01, 0x00, 0x00},
+-	}
+-
+-	ngap_message.SendHandoverCommand(ue.RanUe[models.AccessType__3_GPP_ACCESS], pduSessionResourceHandoverList, pduSessionResourceToReleaseList, container, nil)
+-}
+-
+-func TestSendHandoverPreparationFailure(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	cause := ngapType.Cause{
+-		Present: ngapType.CausePresentMisc,
+-		Misc: &ngapType.CauseMisc{
+-			Value: ngapType.CauseMiscPresentUnspecified,
+-		},
+-	}
+-
+-	ngap_message.SendHandoverPreparationFailure(ue.RanUe[models.AccessType__3_GPP_ACCESS], cause, nil)
+-}
+-
+-func TestSendHandoverRequest(t *testing.T) {
+-
+-	time.Sleep(100 * time.Millisecond)
+-	// Target Ran
+-	_, err := sctp.DialSCTP("sctp", TestAmf.Laddr2, TestAmf.ServerAddr)
+-	if err != nil {
+-		t.Errorf("Dial Sctp Err : %s", err.Error())
+-	}
+-	time.Sleep(100 * time.Millisecond)
+-	ran, _ := TestAmf.TestAmf.AmfRanFindByConn(TestAmf.Conn2)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.NCC = 5
+-	ue.NH, _ = hex.DecodeString("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+-
+-	ue.SecurityCapabilities.NREncryptionAlgorithms = [2]byte{0xe0, 0x00}
+-	ue.SecurityCapabilities.NRIntegrityProtectionAlgorithms = [2]byte{0xe0, 0x00}
+-	ue.SecurityCapabilities.EUTRAEncryptionAlgorithms = [2]byte{0xe0, 0x00}
+-	ue.SecurityCapabilities.EUTRAIntegrityProtectionAlgorithms = [2]byte{0xe0, 0x00}
+-
+-	cause := ngapType.Cause{
+-		Present: ngapType.CausePresentMisc,
+-		Misc: &ngapType.CauseMisc{
+-			Value: ngapType.CauseMiscPresentUnspecified,
+-		},
+-	}
+-
+-	pduSessionResourceSetupListHOReq := ngapType.PDUSessionResourceSetupListHOReq{}
+-	setupItem := ngapType.PDUSessionResourceSetupItemHOReq{
+-
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 10,
+-		},
+-		SNSSAI: ngapType.SNSSAI{
+-			SST: ngapType.SST{
+-				Value: aper.OctetString("\x11"),
+-			},
+-		},
+-		// HandoverRequestTransfer: aper.OctetString("\x11\x22\x33"),
+-	}
+-
+-	pduSessionResourceSetupListHOReq.List = append(pduSessionResourceSetupListHOReq.List, setupItem)
+-
+-	sourceToTargetTransparentContainer := ngapType.SourceToTargetTransparentContainer{
+-		Value: aper.OctetString("\x30\x33\x99"),
+-	}
+-
+-	ngap_message.SendHandoverRequest(ue.RanUe[models.AccessType__3_GPP_ACCESS], ran, cause, pduSessionResourceSetupListHOReq, sourceToTargetTransparentContainer, false)
+-}
+-
+-func TestSendPathSwitchRequestAcknowledge(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	pduSessionResourceSwitchedList := ngapType.PDUSessionResourceSwitchedList{}
+-	pduSessionResourceReleasedList := ngapType.PDUSessionResourceReleasedListPSAck{}
+-
+-	switchedItem := ngapType.PDUSessionResourceSwitchedItem{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 10,
+-		},
+-		// PathSwitchRequestAcknowledgeTransfer: aper.OctetString("\x11\x22\x33"),
+-	}
+-	pduSessionResourceSwitchedList.List = append(pduSessionResourceSwitchedList.List, switchedItem)
+-
+-	releasedItem := ngapType.PDUSessionResourceReleasedItemPSAck{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 5,
+-		},
+-		// PathSwitchRequestUnsuccessfulTransfer: aper.OctetString("\x22\x33\x44"),
+-	}
+-	pduSessionResourceReleasedList.List = append(pduSessionResourceReleasedList.List, releasedItem)
+-
+-	ue.NCC = 5
+-	ue.NH, _ = hex.DecodeString("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+-
+-	ue.SecurityCapabilities.NREncryptionAlgorithms = [2]byte{0xe0, 0x00}
+-	ue.SecurityCapabilities.NRIntegrityProtectionAlgorithms = [2]byte{0xe0, 0x00}
+-	ue.SecurityCapabilities.EUTRAEncryptionAlgorithms = [2]byte{0xe0, 0x00}
+-	ue.SecurityCapabilities.EUTRAIntegrityProtectionAlgorithms = [2]byte{0xe0, 0x00}
+-
+-	ngap_message.SendPathSwitchRequestAcknowledge(ue.RanUe[models.AccessType__3_GPP_ACCESS], pduSessionResourceSwitchedList, pduSessionResourceReleasedList, false, nil, nil, nil)
+-}
+-
+-func TestSendPathSwitchRequestFailure(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	pduSessionResourceReleasedList := ngapType.PDUSessionResourceReleasedListPSFail{}
+-
+-	releasedItem := ngapType.PDUSessionResourceReleasedItemPSFail{
+-		PDUSessionID: ngapType.PDUSessionID{
+-			Value: 5,
+-		},
+-		PathSwitchRequestUnsuccessfulTransfer: aper.OctetString("\x22\x33\x44"),
+-	}
+-	pduSessionResourceReleasedList.List = append(pduSessionResourceReleasedList.List, releasedItem)
+-	ranUe := ue.RanUe[models.AccessType__3_GPP_ACCESS]
+-
+-	ngap_message.SendPathSwitchRequestFailure(ranUe.Ran, ranUe.AmfUeNgapId, ranUe.RanUeNgapId, &pduSessionResourceReleasedList, nil)
+-}
+-
+-func TestSendDownlinkRanStatusTransfer(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	item := ngapType.DRBsSubjectToStatusTransferItem{
+-		DRBID: ngapType.DRBID{Value: int64(8)},
+-		DRBStatusUL: ngapType.DRBStatusUL{
+-			Present: ngapType.DRBStatusULPresentDRBStatusUL18,
+-			DRBStatusUL12: &ngapType.DRBStatusUL12{
+-				ULCOUNTValue: ngapType.COUNTValueForPDCPSN12{
+-					PDCPSN12:    int64(2),
+-					HFNPDCPSN12: int64(1),
+-				},
+-			},
+-			DRBStatusUL18: &ngapType.DRBStatusUL18{
+-				ULCOUNTValue: ngapType.COUNTValueForPDCPSN18{
+-					PDCPSN18:    int64(4),
+-					HFNPDCPSN18: int64(3),
+-				},
+-			},
+-		},
+-		DRBStatusDL: ngapType.DRBStatusDL{
+-			Present: ngapType.DRBStatusDLPresentDRBStatusDL12,
+-			DRBStatusDL12: &ngapType.DRBStatusDL12{
+-				DLCOUNTValue: ngapType.COUNTValueForPDCPSN12{
+-					PDCPSN12:    int64(2),
+-					HFNPDCPSN12: int64(1),
+-				},
+-			},
+-			DRBStatusDL18: &ngapType.DRBStatusDL18{
+-				DLCOUNTValue: ngapType.COUNTValueForPDCPSN18{
+-					PDCPSN18:    int64(4),
+-					HFNPDCPSN18: int64(3),
+-				},
+-			},
+-		},
+-	}
+-	ranStatusTransferTransparentContainer := ngapType.RANStatusTransferTransparentContainer{
+-		DRBsSubjectToStatusTransferList: ngapType.DRBsSubjectToStatusTransferList{
+-			List: []ngapType.DRBsSubjectToStatusTransferItem{
+-				item,
+-			},
+-		},
+-	}
+-
+-	ngap_message.SendDownlinkRanStatusTransfer(ue.RanUe[models.AccessType__3_GPP_ACCESS], ranStatusTransferTransparentContainer)
+-}
+-
+-func TestSendPaging(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.Tai.PlmnId = &models.PlmnId{
+-		Mcc: "208",
+-		Mnc: "93",
+-	}
+-	ue.Tai.Tac = "000001"
+-	ue.RegistrationArea[models.AccessType__3_GPP_ACCESS] = append(ue.RegistrationArea[models.AccessType__3_GPP_ACCESS], ue.Tai)
+-
+-	tai2 := models.Tai{
+-		PlmnId: &models.PlmnId{
+-			Mcc: "208",
+-			Mnc: "93",
+-		},
+-		Tac: "000001",
+-	}
+-	ue.RegistrationArea[models.AccessType__3_GPP_ACCESS] = append(ue.RegistrationArea[models.AccessType__3_GPP_ACCESS], tai2)
+-
+-	ue.Guti = "20893cafe0000000012"
+-
+-	var ppi int32 = 0
+-
+-	recommendedCell := context.RecommendedCell{
+-		NgRanCGI: context.NGRANCGI{
+-			Present: context.NgRanCgiPresentNRCGI,
+-			NRCGI: &models.Ncgi{
+-				PlmnId: &models.PlmnId{
+-					Mcc: "208",
+-					Mnc: "93",
+-				},
+-				NrCellId: "000000001",
+-			},
+-		},
+-	}
+-	ue.InfoOnRecommendedCellsAndRanNodesForPaging = new(context.InfoOnRecommendedCellsAndRanNodesForPaging)
+-	ue.InfoOnRecommendedCellsAndRanNodesForPaging.RecommendedCells = append(ue.InfoOnRecommendedCellsAndRanNodesForPaging.RecommendedCells, recommendedCell)
+-	pagingPriority := &ngapType.PagingPriority{
+-		Value: aper.Enumerated(ppi),
+-	}
+-	pkg, err := ngap_message.BuildPaging(ue, pagingPriority, false)
+-	if err != nil {
+-		t.Errorf("Build Paging failed : %s", err.Error())
+-	}
+-	ngap_message.SendPaging(ue, pkg)
+-	time.Sleep(1 * time.Second)
+-	util.ClearT3513(ue)
+-}
+-
+-func TestSendRerouteNasRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	mobileIdentity5GS := nasType.MobileIdentity5GS{
+-		Len:    12, // suci
+-		Buffer: []uint8{0x01, 0x02, 0xf8, 0x39, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x47, 0x78},
+-	}
+-	nasPdu := nasTestpacket.GetRegistrationRequest(nasMessage.RegistrationType5GSInitialRegistration, mobileIdentity5GS, nil, nil)
+-	initialUeMessage := ngapTestpacket.BuildInitialUEMessage(1, nasPdu, "")
+-	initialUeMessagePkg, _ := ngap.Encoder(initialUeMessage)
+-
+-	ue.Guti = "20893cafe0000000001"
+-	ngap_message.SendRerouteNasRequest(ue, ue.GetAnType(), nil, initialUeMessagePkg, nil)
+-}
+-
+-func TestSendRanConfigurationUpdateAcknowledge(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ngap_message.SendRanConfigurationUpdateAcknowledge(ran, nil)
+-}
+-
+-func TestSendRanConfigurationUpdateFailure(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	cause := ngapType.Cause{
+-		Present: ngapType.CausePresentMisc,
+-		Misc: &ngapType.CauseMisc{
+-			Value: ngapType.CauseMiscPresentUnspecified,
+-		},
+-	}
+-
+-	ngap_message.SendRanConfigurationUpdateFailure(ran, cause, nil)
+-}
+-
+-func TestSendAMFStatusIndication(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	item := ngapType.UnavailableGUAMIItem{
+-		GUAMI: ngapType.GUAMI{
+-			PLMNIdentity: ngapType.PLMNIdentity{
+-				Value: aper.OctetString("\x02\xf8\x39"),
+-			},
+-			AMFRegionID: ngapType.AMFRegionID{
+-				Value: aper.BitString{
+-					Bytes:     []byte{0x45, 0x46},
+-					BitLength: 8,
+-				},
+-			},
+-			AMFSetID: ngapType.AMFSetID{
+-				Value: aper.BitString{
+-					Bytes:     []byte{0x45, 0x46},
+-					BitLength: 10,
+-				},
+-			},
+-			AMFPointer: ngapType.AMFPointer{
+-				Value: aper.BitString{
+-					Bytes:     []byte{0x45},
+-					BitLength: 6,
+-				},
+-			},
+-		},
+-	}
+-	unavailableGUAMIList := ngapType.UnavailableGUAMIList{
+-		List: []ngapType.UnavailableGUAMIItem{
+-			item,
+-		},
+-	}
+-
+-	ngap_message.SendAMFStatusIndication(ran, unavailableGUAMIList)
+-}
+-
+-func TestSendOverloadStart(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	overloadResponse := ngapType.OverloadResponse{
+-		Present: ngapType.OverloadResponsePresentOverloadAction,
+-		OverloadAction: &ngapType.OverloadAction{
+-			Value: ngapType.OverloadActionPresentRejectNonEmergencyMoDt,
+-		},
+-	}
+-
+-	snssai := ngapConvert.SNssaiToNgap(TestAmf.TestAmf.PlmnSupportList[0].SNssaiList[0])
+-	sliceOverloadItem := ngapType.SliceOverloadItem{
+-		SNSSAI: snssai,
+-	}
+-	overloadStartNSSAIItem := ngapType.OverloadStartNSSAIItem{}
+-	overloadStartNSSAIItem.SliceOverloadList.List = append(overloadStartNSSAIItem.SliceOverloadList.List, sliceOverloadItem)
+-
+-	overloadStartNSSAIList := ngapType.OverloadStartNSSAIList{}
+-	overloadStartNSSAIList.List = append(overloadStartNSSAIList.List, overloadStartNSSAIItem)
+-
+-	ngap_message.SendOverloadStart(ran, &overloadResponse, 80, &overloadStartNSSAIList)
+-}
+-
+-func TestSendOverloadStop(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ngap_message.SendOverloadStop(ran)
+-}
+-
+-func TestSendDownlinkRanConfigurationTransfer(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	TLA := ngapType.TransportLayerAddress{
+-		Value: aper.BitString{
+-			Bytes:     []byte{0x12, 0x34, 0x56, 0x78},
+-			BitLength: 32,
+-		},
+-	}
+-
+-	var xnTLAs ngapType.XnTLAs
+-
+-	xnTLAs.List = append(xnTLAs.List, TLA)
+-
+-	sONConfigurationTransfer := ngapType.SONConfigurationTransfer{
+-		TargetRANNodeID: ngapType.TargetRANNodeID{
+-			GlobalRANNodeID: ngapType.GlobalRANNodeID{
+-				Present: ngapType.GlobalRANNodeIDPresentGlobalGNBID,
+-				GlobalGNBID: &ngapType.GlobalGNBID{
+-					PLMNIdentity: ngapType.PLMNIdentity{
+-						Value: aper.OctetString("\x02\xf8\x39"),
+-					},
+-					GNBID: ngapType.GNBID{
+-						Present: ngapType.GNBIDPresentGNBID,
+-						GNBID: &aper.BitString{
+-							Bytes:     []byte{0x45, 0x46, 0x47},
+-							BitLength: 24,
+-						},
+-					},
+-				},
+-			},
+-			SelectedTAI: ngapType.TAI{
+-				PLMNIdentity: ngapType.PLMNIdentity{
+-					Value: aper.OctetString("\x02\xf8\x39"),
+-				},
+-				TAC: ngapType.TAC{
+-					Value: aper.OctetString("\x00\x00\x01"),
+-				},
+-			},
+-		},
+-		SourceRANNodeID: ngapType.SourceRANNodeID{
+-			GlobalRANNodeID: ngapType.GlobalRANNodeID{
+-				Present: ngapType.GlobalRANNodeIDPresentGlobalGNBID,
+-				GlobalGNBID: &ngapType.GlobalGNBID{
+-					PLMNIdentity: ngapType.PLMNIdentity{
+-						Value: aper.OctetString("\x02\xf8\x39"),
+-					},
+-					GNBID: ngapType.GNBID{
+-						Present: ngapType.GNBIDPresentGNBID,
+-						GNBID: &aper.BitString{
+-							Bytes:     []byte{0x41, 0x42, 0x43},
+-							BitLength: 24,
+-						},
+-					},
+-				},
+-			},
+-			SelectedTAI: ngapType.TAI{
+-				PLMNIdentity: ngapType.PLMNIdentity{
+-					Value: aper.OctetString("\x02\xf8\x39"),
+-				},
+-				TAC: ngapType.TAC{
+-					Value: aper.OctetString("\x00\x00\x01"),
+-				},
+-			},
+-		},
+-		SONInformation: ngapType.SONInformation{
+-			Present: ngapType.SONInformationPresentSONInformationRequest,
+-			SONInformationRequest: &ngapType.SONInformationRequest{
+-				Value: ngapType.SONInformationRequestPresentXnTNLConfigurationInfo,
+-			},
+-		},
+-		XnTNLConfigurationInfo: ngapType.XnTNLConfigurationInfo{
+-			XnTransportLayerAddresses: ngapType.XnTLAs{
+-				List: xnTLAs.List,
+-			},
+-		},
+-	}
+-
+-	ngap_message.SendDownlinkRanConfigurationTransfer(ran, &sONConfigurationTransfer)
+-}
+-
+-func TestSendDownlinkNonUEAssociatedNRPPATransport(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].RoutingID = "ff"
+-
+-	nRPPaPDU := ngapType.NRPPaPDU{
+-		Value: aper.OctetString("\x03\x02"),
+-	}
+-
+-	ngap_message.SendDownlinkNonUEAssociatedNRPPATransport(ue.RanUe[models.AccessType__3_GPP_ACCESS], nRPPaPDU)
+-}
+-
+-func TestSendDeactivateTrace(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-
+-	ngap_message.SendDeactivateTrace(ue, models.AccessType__3_GPP_ACCESS)
+-}
+-
+-func TestSendLocationReportingControl(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].AmfUeNgapId = 123
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].RanUeNgapId = 456
+-
+-	eventType := ngapType.EventType{
+-		Value: ngapType.EventTypePresentStopChangeOfServeCell,
+-	}
+-
+-	ngap_message.SendLocationReportingControl(ue.RanUe[models.AccessType__3_GPP_ACCESS], nil, 0, eventType)
+-}
+-
+-func TestSendUETNLABindingReleaseRequest(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ngap_message.SendUETNLABindingReleaseRequest(ue.RanUe[models.AccessType__3_GPP_ACCESS])
+-}
+-
+-func TestSendAMFConfigurationUpdate(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	amfSelf := context.GetSelf()
+-	amfSelf.RegisterIPv4 = "127.0.0.1"
+-	amfSelf.HttpIPv6Address = "2001:0db8:85a3:08d3:1319:8a2e:0370:7344"
+-	amfSelf.TNLWeightFactor = 123
+-
+-	tNLassociationUsage := ngapType.TNLAssociationUsage{
+-		Value: ngapType.TNLAssociationUsagePresentBoth,
+-	}
+-	tNLAddressWeightFactor := ngapType.TNLAddressWeightFactor{
+-		Value: amfSelf.TNLWeightFactor,
+-	}
+-
+-	ngap_message.SendAMFConfigurationUpdate(ran, tNLassociationUsage, tNLAddressWeightFactor)
+-}
+-
+-func TestSendDownlinkUEAssociatedNRPPaTransport(t *testing.T) {
+-
+-	time.Sleep(200 * time.Millisecond)
+-
+-	ue, _ := TestAmf.TestAmf.AmfUeFindBySupi("imsi-2089300007487")
+-	ue.RanUe[models.AccessType__3_GPP_ACCESS].RoutingID = "ff"
+-
+-	nRPPaPDU := ngapType.NRPPaPDU{
+-		Value: aper.OctetString("\x03\x02"),
+-	}
+-
+-	ngap_message.SendDownlinkUEAssociatedNRPPaTransport(ue.RanUe[models.AccessType__3_GPP_ACCESS], nRPPaPDU)
+-}
+diff --git a/internal/sbi/consumer/ausf_service.go b/internal/sbi/consumer/ausf_service.go
+index ebf2761d6256ca7bce65aa337b4259f34ef541c6..8c5a3d82a16b9f41d65475fbb0cec657b3b3bb05 100644
+--- a/internal/sbi/consumer/ausf_service.go
++++ b/internal/sbi/consumer/ausf_service.go
+@@ -39,6 +39,13 @@ func (s *nausfService) getUEAuthenticationClient(uri string) *Nausf_UEAuthentica
+ 	configuration := Nausf_UEAuthentication.NewConfiguration()
+ 	configuration.SetBasePath(uri)
+ 	configuration.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			configuration.SetHTTPClient(hc)
++		}
++	}
+ 	client = Nausf_UEAuthentication.NewAPIClient(configuration)
+ 
+ 	s.UEAuthenticationMu.RUnlock()
+diff --git a/internal/sbi/consumer/consumer.go b/internal/sbi/consumer/consumer.go
+index ab0b962a882cf276f17ef8070d3ac7e0ebcc5e1c..a436f1defa44b3ffcd79624960681ff25f6f1dc1 100644
+--- a/internal/sbi/consumer/consumer.go
++++ b/internal/sbi/consumer/consumer.go
+@@ -11,6 +11,7 @@ import (
+ 	Nsmf_PDUSession "github.com/free5gc/openapi/smf/PDUSession"
+ 	Nudm_SubscriberDataManagement "github.com/free5gc/openapi/udm/SubscriberDataManagement"
+ 	Nudm_UEContextManagement "github.com/free5gc/openapi/udm/UEContextManagement"
++	"github.com/free5gc/otelbootstrap"
+ )
+ 
+ var consumer *Consumer
+@@ -80,3 +81,14 @@ func NewConsumer(amf ConsumerAmf) (*Consumer, error) {
+ 	consumer = c
+ 	return c, nil
+ }
++
++// Telemetry returns the tracing bootstrap of the owning NF, or nil when the NF
++// (e.g. a test double) does not provide one.
++func (c *Consumer) Telemetry() *otelbootstrap.Telemetry {
++	if p, ok := c.ConsumerAmf.(interface {
++		Telemetry() *otelbootstrap.Telemetry
++	}); ok {
++		return p.Telemetry()
++	}
++	return nil
++}
+diff --git a/internal/sbi/consumer/smf_service.go b/internal/sbi/consumer/smf_service.go
+index cd7daf99ea7cedea54ba3bd106648bf72c32af21..f82435267bb1fa291ee664a87cc76a4f4c197de4 100644
+--- a/internal/sbi/consumer/smf_service.go
++++ b/internal/sbi/consumer/smf_service.go
+@@ -2,6 +2,7 @@ package consumer
+ 
+ import (
+ 	"fmt"
++	"github.com/free5gc/amf/internal/logger"
+ 	"net/url"
+ 	"strconv"
+ 	"strings"
+@@ -43,6 +44,13 @@ func (s *nsmfService) getPDUSessionClient(uri string) *Nsmf_PDUSession.APIClient
+ 	configuration := Nsmf_PDUSession.NewConfiguration()
+ 	configuration.SetBasePath(uri)
+ 	configuration.SetMetrics(sbi_metrics.SbiMetricHook)
++	if tel := s.consumer.Telemetry(); tel != nil {
++		if hc, hcErr := tel.NewHTTP2Client(uri); hcErr != nil {
++			logger.ConsumerLog.Warnf("tracing HTTP client not installed for %s: %v", uri, hcErr)
++		} else {
++			configuration.SetHTTPClient(hc)
++		}
++	}
+ 	client = Nsmf_PDUSession.NewAPIClient(configuration)
+ 
+ 	s.PDUSessionMu.RUnlock()
+diff --git a/internal/sbi/server.go b/internal/sbi/server.go
+index abc53a83ca2cfc5486bc8ef276fd1ff80137ab15..942dafa3ac5c7190bffb746d6831a885e8ddb7e3 100644
+--- a/internal/sbi/server.go
++++ b/internal/sbi/server.go
+@@ -3,6 +3,7 @@ package sbi
+ import (
+ 	"context"
+ 	"fmt"
++	"github.com/free5gc/otelbootstrap"
+ 	"log"
+ 	"net/http"
+ 	"runtime/debug"
+@@ -33,6 +34,7 @@ var (
+ 
+ type ServerAmf interface {
+ 	app.App
++	Telemetry() *otelbootstrap.Telemetry
+ 
+ 	Consumer() *consumer.Consumer
+ 	Processor() *processor.Processor
+@@ -68,6 +70,9 @@ func NewServer(amf ServerAmf, tlsKeyLogPath string) (*Server, error) {
+ func newRouter(s *Server) *gin.Engine {
+ 	router := logger_util.NewGinWithLogrus(logger.GinLog)
+ 
++	if t := s.Telemetry(); t != nil {
++		router.Use(t.GinMiddleware())
++	}
+ 	router.Use(metrics.InboundMetrics())
+ 	amfHttpCallBackGroup := router.Group(factory.AmfCallbackResUriPrefix)
+ 	amfHttpCallBackRoutes := s.getHttpCallBackRoutes()
+diff --git a/pkg/service/init.go b/pkg/service/init.go
+index 7031ce2724662f5fe2ed4e459694d84b521fc9ad..14e76abebba2b435bd92251e1958051354eb625f 100644
+--- a/pkg/service/init.go
++++ b/pkg/service/init.go
+@@ -2,10 +2,12 @@ package service
+ 
+ import (
+ 	"context"
++	"github.com/free5gc/otelbootstrap"
+ 	"io"
+ 	"os"
+ 	"runtime/debug"
+ 	"sync"
++	"time"
+ 
+ 	"github.com/prometheus/client_golang/prometheus"
+ 	"github.com/sirupsen/logrus"
+@@ -39,11 +41,12 @@ var AMF AmfAppInterface
+ type AmfApp struct {
+ 	AmfAppInterface
+ 
+-	cfg    *factory.Config
+-	amfCtx *amf_context.AMFContext
+-	ctx    context.Context
+-	cancel context.CancelFunc
+-	wg     sync.WaitGroup
++	cfg       *factory.Config
++	telemetry *otelbootstrap.Telemetry
++	amfCtx    *amf_context.AMFContext
++	ctx       context.Context
++	cancel    context.CancelFunc
++	wg        sync.WaitGroup
+ 
+ 	processor     *processor.Processor
+ 	consumer      *consumer.Consumer
+@@ -59,6 +62,13 @@ func NewApp(ctx context.Context, cfg *factory.Config, tlsKeyLogPath string) (*Am
+ 	amf.SetLogLevel(cfg.GetLogLevel())
+ 	amf.SetReportCaller(cfg.GetLogReportCaller())
+ 
++	telemetry, telErr := otelbootstrap.New(ctx, "free5gc-amf")
++	if telErr != nil {
++		logger.InitLog.Warnf("OpenTelemetry tracing disabled: %v", telErr)
++	} else {
++		amf.telemetry = telemetry
++	}
++
+ 	consumer, err := consumer.NewConsumer(amf)
+ 	if err != nil {
+ 		return amf, err
+@@ -290,6 +300,7 @@ func (a *AmfApp) WaitRoutineStopped() {
+ 
+ func (a *AmfApp) terminateProcedure() {
+ 	logger.MainLog.Infof("Terminating AMF...")
++	defer a.shutdownTelemetry()
+ 	a.CallServerStop()
+ 
+ 	// TODO: forward registered UE contexts to target AMF in the same AMF set if there is one
+@@ -324,3 +335,19 @@ func (a *AmfApp) terminateProcedure() {
+ 		logger.MainLog.Infof("[AMF] Deregister from NRF successfully")
+ 	}
+ }
++
++// Telemetry returns the tracing bootstrap of this NF (nil when disabled).
++func (a *AmfApp) Telemetry() *otelbootstrap.Telemetry {
++	return a.telemetry
++}
++
++func (a *AmfApp) shutdownTelemetry() {
++	if a.telemetry == nil {
++		return
++	}
++	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
++	defer cancel()
++	if err := a.telemetry.Shutdown(ctx); err != nil {
++		logger.MainLog.Warnf("OpenTelemetry shutdown: %v", err)
++	}
++}

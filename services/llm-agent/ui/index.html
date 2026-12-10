@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>5G Intelligent Monitoring</title>
+<link rel="icon" href="/ui/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui/assets/app.css">
+<script src="/ui/assets/app.js" defer></script>
+<script src="/ui/assets/notifications.js" defer></script>
+<script src="/ui/assets/steering.js" defer></script>
+</head>
+<body data-state="idle">
+<a class="skip" href="#question">Skip to the question</a>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="top-text">
+      <h1>5G Intelligent Monitoring</h1>
+      <p class="tagline">Your AI assistant for the 5G network. Ask about the health of the free5GC and OAI cores and get clear answers
+        based on live metrics, logs, traces and analytics, or manage traffic steering right from the chat.</p>
+    </div>
+    <button type="button" id="notif-toggle" class="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notif-drawer"
+      aria-label="Automatic event analyses, no unread notification">
+      <svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
+      <span id="notif-badge" class="notif-badge" aria-hidden="true" hidden>0</span>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel" aria-labelledby="ask-title">
+    <h2 id="ask-title">Question</h2>
+    <form id="ask-form" novalidate>
+      <label for="question">Question in natural language</label>
+      <textarea id="question" name="question" rows="4" maxlength="2000" required aria-describedby="question-help"></textarea>
+      <p id="question-help" class="help">Send with the button or with <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. If you do not choose a core and a
+        window, the agent takes them from the question; if the core is unclear, it asks you.</p>
+      <div class="row">
+        <div class="field">
+          <label for="core">Core</label>
+          <select id="core" name="core">
+            <option value="">From the question</option>
+            <option value="free5gc">free5GC</option>
+            <option value="oai">OAI</option>
+            <option value="all">Both (separately)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="window">Time window</label>
+          <select id="window" name="window">
+            <option value="">From the question (default 15m)</option>
+            <option value="5m">5 minutes</option>
+            <option value="15m">15 minutes</option>
+            <option value="30m">30 minutes</option>
+            <option value="1h">1 hour</option>
+            <option value="6h">6 hours</option>
+            <option value="24h">24 hours</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="send" class="primary">Send</button>
+        <button type="button" id="cancel" disabled>Cancel request</button>
+      </div>
+    </form>
+    <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="examples-panel">
+      <button type="button" id="examples-toggle" class="disclosure" aria-expanded="false" aria-controls="examples-body">
+        <span class="chevron" aria-hidden="true"></span><span id="examples-toggle-label">Show example questions</span>
+        <span class="muted">(25)</span></button>
+      <div id="examples-body" class="examples-body" role="region" aria-labelledby="examples-toggle-label" hidden>
+      <section class="example-group" aria-labelledby="ex-cat-1">
+        <h3 id="ex-cat-1">Network status</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="Give me a summary of the OAI core network.">Give me a summary of the OAI core network.</button></li>
+          <li><button type="button" class="example" data-question="How is the free5GC core network doing?">How is the free5GC core network doing?</button></li>
+          <li><button type="button" class="example" data-question="Which capabilities can the lab observe for free5GC and OAI?">Which capabilities can the lab observe for free5GC and OAI?</button></li>
+          <li><button type="button" class="example" data-question="Are any observability sources unavailable for free5GC right now?">Are any observability sources unavailable for free5GC right now?</button></li>
+        </ul>
+      </section>
+      <section class="example-group" aria-labelledby="ex-cat-2">
+        <h3 id="ex-cat-2">Network Functions and KPIs</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="How is the AMF of the free5GC core doing?">How is the AMF of the free5GC core doing?</button></li>
+          <li><button type="button" class="example" data-question="How is the AMF performing in the OAI core?">How is the AMF performing in the OAI core?</button></li>
+          <li><button type="button" class="example" data-question="Show me the SMF KPIs in the free5GC core over the last 15 minutes.">Show me the SMF KPIs in the free5GC core over the last 15 minutes.</button></li>
+          <li><button type="button" class="example" data-question="What are the latest SMF KPIs in free5GC?">What are the latest SMF KPIs in free5GC?</button></li>
+          <li><button type="button" class="example" data-question="What is the UPF throughput in the free5GC and OAI cores?">What is the UPF throughput in the free5GC and OAI cores?</button></li>
+        </ul>
+      </section>
+      <section class="example-group" aria-labelledby="ex-cat-3">
+        <h3 id="ex-cat-3">Anomalies and incidents</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="Are there any active anomalies in the OAI core?">Are there any active anomalies in the OAI core?</button></li>
+          <li><button type="button" class="example" data-question="Are there any active anomalies in free5GC?">Are there any active anomalies in free5GC?</button></li>
+          <li><button type="button" class="example" data-question="Which incidents are active in the free5GC core?">Which incidents are active in the free5GC core?</button></li>
+          <li><button type="button" class="example" data-question="Show the current incidents in the OAI core.">Show the current incidents in the OAI core.</button></li>
+          <li><button type="button" class="example" data-question="Explain the evidence of the most relevant incident in the OAI core.">Explain the evidence of the most relevant incident in the OAI core.</button></li>
+        </ul>
+      </section>
+      <section class="example-group" aria-labelledby="ex-cat-4">
+        <h3 id="ex-cat-4">Procedures and traces</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="What is the outcome of the most recent PDU Sessions in the OAI core?">What is the outcome of the most recent PDU Sessions in the OAI core?</button></li>
+          <li><button type="button" class="example" data-question="Summarize the most recent PDU Session Establishment procedures in free5GC.">Summarize the most recent PDU Session Establishment procedures in free5GC.</button></li>
+          <li><button type="button" class="example" data-question="When did the last UE registration happen in the free5GC core?">When did the last UE registration happen in the free5GC core?</button></li>
+          <li><button type="button" class="example" data-question="Show the trace of the most recent PDU Session Establishment in the OAI core.">Show the trace of the most recent PDU Session Establishment in the OAI core.</button></li>
+        </ul>
+      </section>
+      <section class="example-group" aria-labelledby="ex-cat-5">
+        <h3 id="ex-cat-5">NWDAF analytics</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="Compare the NWDAF analytics of free5GC and OAI.">Compare the NWDAF analytics of free5GC and OAI.</button></li>
+          <li><button type="button" class="example" data-question="What does the unknown state mean in the NWDAF analytics of the OAI core?">What does the unknown state mean in the NWDAF analytics of the OAI core?</button></li>
+        </ul>
+      </section>
+      <section class="example-group" aria-labelledby="ex-cat-7">
+        <h3 id="ex-cat-7">Traffic steering (free5GC, slice 1)</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="For the UEs of slice 1, route traffic to application server 10.10.10.10 through DNAI edge-1. If the latency exceeds 30 ms, evaluate switching to DNAI edge-2.">For the UEs of slice 1, route traffic to application server 10.10.10.10 through DNAI edge-1. If the latency exceeds 30 ms, evaluate switching to DNAI edge-2.</button></li>
+          <li><button type="button" class="example" data-question="What is the state of the traffic steering for slice 1?">What is the state of the traffic steering for slice 1?</button></li>
+          <li><button type="button" class="example" data-question="Stop the traffic steering for slice 1">Stop the traffic steering for slice 1</button></li>
+        </ul>
+      </section>
+      <section class="example-group" aria-labelledby="ex-cat-6">
+        <h3 id="ex-cat-6">Operational guidance</h3>
+        <ul class="examples">
+          <li><button type="button" class="example" data-question="What manual checks are recommended for the most relevant active incident in the OAI core?">What manual checks are recommended for the most relevant active incident in the OAI core?</button></li>
+          <li><button type="button" class="example" data-question="What do you suggest checking on the SMF of the free5GC core?">What do you suggest checking on the SMF of the free5GC core?</button></li>
+        </ul>
+      </section>
+      </div>
+    </div>
+  </section>
+
+  <section id="steering" class="panel steering" aria-labelledby="steer-title" hidden>
+    <h2 id="steer-title">Active traffic steering</h2>
+    <p class="help">The steering control of slice 1 runs on the server: it was started by a chat request and keeps running when this page is
+      closed or reloaded, until a chat request stops it ("Stop the traffic steering for slice 1"). This panel only shows its state.</p>
+    <div id="steer-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="steer-body"></div>
+  </section>
+  <section id="result" class="panel" aria-labelledby="result-title" tabindex="-1" hidden>
+    <h2 id="result-title">Result</h2>
+    <div id="result-body"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="history-title">
+    <h2 id="history-title">Questions on this page</h2>
+    <p class="help">Kept only in the memory of this page: lost when you reload or close it. Nothing is stored in the browser or on the server.</p>
+    <p id="history-empty" class="muted">No question in this session.</p>
+    <ol id="history" class="history"></ol>
+  </section>
+
+  <section class="panel legend" aria-labelledby="legend-title">
+    <h2 id="legend-title">How to read the answer</h2>
+    <dl>
+      <dt>Observed facts</dt><dd>Values returned by the tools, each with a reference to the call that produced it.</dd>
+      <dt>Interpretations</dt><dd>Inferences of the model, kept apart from the facts: a temporal coincidence is not a proven cause.</dd>
+      <dt><code>unknown</code></dt><dd>Not enough evidence to decide: it means neither working (<code>up</code>/<code>normal</code>) nor failed (<code>down</code>).</dd>
+      <dt>Unavailable sources</dt><dd>They concern observability (Prometheus, Loki, Tempo, NWDAF), not a failure of the 5G network. Missing data is not zero.</dd>
+      <dt>Grounding</dt><dd>Automatic check: the numbers, identifiers and network functions cited must appear in the retrieved data. It does not prove that the answer is correct; it flags unverified values.</dd>
+    </dl>
+  </section>
+</main>
+<div id="notif-overlay" class="notif-overlay" hidden></div>
+<aside id="notif-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="notif-title" aria-describedby="notif-desc" hidden>
+  <div class="drawer-head">
+    <h2 id="notif-title">Automatic event analyses</h2>
+    <button type="button" id="notif-close" class="icon-btn" aria-label="Close automatic event analyses"><span aria-hidden="true">&#215;</span></button>
+  </div>
+  <p id="notif-desc" class="help">Analyses started by the MCP subscription when an incident is opened or resolved. They use the same read-only
+    tools as your questions: nothing is executed automatically.</p>
+  <div id="notif-list-view">
+    <div class="drawer-filters" role="group" aria-label="Filter the notifications">
+      <div class="field"><label for="notif-f-core">Core</label>
+        <select id="notif-f-core"><option value="">All cores</option><option value="free5gc">free5GC</option><option value="oai">OAI</option></select></div>
+      <div class="field"><label for="notif-f-severity">Severity</label>
+        <select id="notif-f-severity"><option value="">All severities</option><option value="critical">Critical</option>
+          <option value="major">Major</option><option value="error">Error</option><option value="warning">Warning</option>
+          <option value="minor">Minor</option><option value="info">Info</option></select></div>
+      <div class="field"><label for="notif-f-state">State</label>
+        <select id="notif-f-state"><option value="">All states</option><option value="queued">Queued</option><option value="running">Analyzing</option>
+          <option value="answered">Analysis ready</option><option value="failed">Failed</option><option value="discarded">Discarded</option>
+          <option value="resolved">Resolved</option></select></div>
+      <div class="field"><label for="notif-f-type">Event type</label>
+        <select id="notif-f-type"><option value="">All types</option><option value="incident.opened">Incident opened</option>
+          <option value="incident.resolved">Incident resolved</option></select></div>
+      <div class="field check"><input type="checkbox" id="notif-f-unread"><label for="notif-f-unread">Unread only</label></div>
+    </div>
+    <div class="actions"><button type="button" id="notif-mark-all">Mark all as read</button></div>
+    <p id="notif-count" class="muted" aria-live="polite"></p>
+    <p id="notif-empty" class="muted">No automatic analysis yet.</p>
+    <ol id="notif-list" class="notif-list"></ol>
+  </div>
+  <section id="notif-detail" class="notif-detail" aria-labelledby="notif-detail-title" tabindex="-1" hidden>
+    <button type="button" id="notif-back">Back to the notifications</button>
+    <h3 id="notif-detail-title">Analysis</h3>
+    <div id="notif-detail-body"></div>
+  </section>
+  <section class="drawer-foot" aria-labelledby="notif-sub-title">
+    <h3 id="notif-sub-title">Subscription status</h3>
+    <dl class="kv" id="notif-sub">
+      <dt>State</dt><dd id="notif-sub-state">Unknown</dd>
+      <dt>Last event</dt><dd id="notif-sub-event">None</dd>
+      <dt>Last sequence</dt><dd id="notif-sub-seq">None</dd>
+      <dt>Delay</dt><dd id="notif-sub-delay">Not available</dd>
+      <dt>Last reconnection</dt><dd id="notif-sub-reconnect">Never</dd>
+    </dl>
+  </section>
+</aside>
+<div id="notif-toast" class="toast" role="status" aria-live="polite" hidden></div>
+<footer class="wrap foot">
+  <p>Read-only path: interface → llm-agent → MCP Server → analytics-service → Prometheus, Loki, Tempo, NWDAF. Traffic steering of slice 1:
+    interface → llm-agent → MCP Server → steering controller → free5GC NEF. Your questions are not stored; the automatic event analyses are
+    kept by the llm-agent, a steering control by the steering controller, and only which notifications you have read is kept in this
+    browser.</p>
+</footer>
+</body>
+</html>

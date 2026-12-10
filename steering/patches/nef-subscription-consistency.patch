@@ -1,0 +1,115 @@
+diff --git a/internal/sbi/processor/ti.go b/internal/sbi/processor/ti.go
+index 09047c4..501de16 100644
+--- a/internal/sbi/processor/ti.go
++++ b/internal/sbi/processor/ti.go
+@@ -224,6 +224,11 @@ func (p *Processor) PutIndividualTrafficInfluenceSubscription(
+ 		return
+ 	}
+ 
++	// The replacement keeps the resource link of the subscription: without it a later GET of the AF's subscriptions returns
++	// an item that cannot be addressed (lab steering: the controller reconciles its subscriptions from that list).
++	if tiSub.Self == "" && afSub.TiSub != nil {
++		tiSub.Self = afSub.TiSub.Self
++	}
+ 	afSub.TiSub = tiSub
+ 	if afSub.AppSessID != "" {
+ 		asc := p.convertTrafficInfluSubToAppSessionContext(tiSub, afSub.NotifCorreID)
+@@ -389,6 +394,11 @@ func (p *Processor) DeleteIndividualTrafficInfluenceSubscription(
+ 			}
+ 			c.JSON(int(problemDetails.Status), problemDetails)
+ 			return
++		case pd != nil && pd.Status == http.StatusNotFound:
++			// The PCF no longer has the application session (its PDU session was released): the subscription stands for
++			// nothing any more. Keeping it would answer 404 to every later DELETE, which reads as "subscription not found",
++			// while it stays listed forever.
++			logger.TrafInfluLog.Warnf("app session %s already gone in the PCF: removing subscription %s", sub.AppSessID, subID)
+ 		case pd != nil:
+ 			c.JSON(int(pd.Status), pd)
+ 			return
+diff --git a/internal/sbi/processor/ti_subscription_test.go b/internal/sbi/processor/ti_subscription_test.go
+new file mode 100644
+index 0000000..90628f7
+--- /dev/null
++++ b/internal/sbi/processor/ti_subscription_test.go
+@@ -0,0 +1,81 @@
++package processor
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/free5gc/openapi/models"
++	"github.com/gin-gonic/gin"
++	"github.com/stretchr/testify/require"
++	"gopkg.in/h2non/gock.v1"
++)
++
++// A PUT keeps the resource link: the list of the AF's subscriptions still addresses every item afterwards.
++func TestPutKeepsTheSubscriptionSelfLink(t *testing.T) {
++	initNRFDiscPCFStub()
++	initPCFPaPostAppSessionsStub(http.StatusCreated)
++	defer gock.Off()
++
++	nefCtx := nefApp.Context()
++	af := nefCtx.NewAf("af-self")
++	af.Mu.Lock()
++	created := tiSub3ForAf1
++	created.Self = "http://nef:8000/3gpp-traffic-influence/v1/af-self/subscriptions/1"
++	sub := af.NewSub(nefCtx.NewCorreID(), &created)
++	sub.AppSessID = "12345"
++	af.Subs[sub.SubID] = sub
++	nefCtx.AddAf(af)
++	af.Mu.Unlock()
++	defer func() { nefCtx.DeleteAf(af.AfID); nefCtx.ResetCorreID() }()
++
++	replacement := tiSub3ForAf1 // a PUT body carries no self link
++	replacement.Self = ""
++	rec := httptest.NewRecorder()
++	c, _ := gin.CreateTestContext(rec)
++	nefApp.Processor().PutIndividualTrafficInfluenceSubscription(c, "af-self", sub.SubID, &replacement)
++	c.Writer.WriteHeaderNow()
++	require.Equal(t, http.StatusOK, rec.Code)
++	require.Equal(t, created.Self, af.Subs[sub.SubID].TiSub.Self)
++	require.Contains(t, rec.Body.String(), created.Self)
++}
++
++// A DELETE whose PCF application session is already gone removes the subscription; any other PCF failure keeps it.
++func TestDeleteRemovesASubscriptionWhoseAppSessionIsGone(t *testing.T) {
++	initNRFDiscPCFStub()
++	defer gock.Off()
++
++	nefCtx := nefApp.Context()
++	af := nefCtx.NewAf("af-gone")
++	af.Mu.Lock()
++	gone := af.NewSub(nefCtx.NewCorreID(), &tiSub3ForAf1)
++	gone.AppSessID = "gone-1"
++	af.Subs[gone.SubID] = gone
++	failing := af.NewSub(nefCtx.NewCorreID(), &tiSub3ForAf1)
++	failing.AppSessID = "busy-1"
++	af.Subs[failing.SubID] = failing
++	nefCtx.AddAf(af)
++	af.Mu.Unlock()
++	defer func() { nefCtx.DeleteAf(af.AfID); nefCtx.ResetCorreID() }()
++
++	gock.New("http://127.0.0.7:8000/npcf-policyauthorization/v1").Post("/app-sessions/gone-1/delete").
++		Reply(http.StatusNotFound).JSON(models.ProblemDetails{Status: http.StatusNotFound, Cause: "APPLICATION_SESSION_CONTEXT_NOT_FOUND"})
++	gock.New("http://127.0.0.7:8000/npcf-policyauthorization/v1").Post("/app-sessions/busy-1/delete").
++		Reply(http.StatusInternalServerError).JSON(models.ProblemDetails{Status: http.StatusInternalServerError, Cause: "SYSTEM_FAILURE"})
++
++	rec := httptest.NewRecorder()
++	c, _ := gin.CreateTestContext(rec)
++	nefApp.Processor().DeleteIndividualTrafficInfluenceSubscription(c, "af-gone", gone.SubID)
++	c.Writer.WriteHeaderNow()
++	require.Equal(t, http.StatusNoContent, rec.Code)
++	_, still := af.Subs[gone.SubID]
++	require.False(t, still)
++
++	rec = httptest.NewRecorder()
++	c, _ = gin.CreateTestContext(rec)
++	nefApp.Processor().DeleteIndividualTrafficInfluenceSubscription(c, "af-gone", failing.SubID)
++	c.Writer.WriteHeaderNow()
++	require.Equal(t, http.StatusInternalServerError, rec.Code)
++	_, still = af.Subs[failing.SubID]
++	require.True(t, still)
++}

@@ -1,0 +1,11 @@
+# Builds liboai_otel.so (OpenTelemetry C++ SDK wrapper used by the traced OAI CN5G images).
+FROM oai-otel-sdk:1.16.1 AS oai-otel-lib
+# The OAI NF images ship the gnutls flavour of libcurl (libcurl-gnutls.so.4, from libcurl4-gnutls-dev): link the
+# wrapper against the same flavour so that its NEEDED entry resolves inside every NF image.
+RUN apt-get update && apt-get install -y --no-install-recommends libcurl4-gnutls-dev && rm -rf /var/lib/apt/lists/*
+COPY src /src/oai-otel
+RUN cmake -S /src/oai-otel -B /build/oai-otel -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/otel \
+ && cmake --build /build/oai-otel -j"$(nproc)" \
+ && cmake --install /build/oai-otel --prefix /opt/oai-otel \
+ && cp -a /usr/lib/x86_64-linux-gnu/libprotobuf.so.23* /opt/oai-otel/lib/ \
+ && ldd /opt/oai-otel/lib/liboai_otel.so | grep -v "linux-vdso\|ld-linux"

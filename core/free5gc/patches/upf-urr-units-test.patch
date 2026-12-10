@@ -1,0 +1,41 @@
+diff --git a/internal/forwarder/measurement_period_test.go b/internal/forwarder/measurement_period_test.go
+new file mode 100644
+index 0000000..640bc2c
+--- /dev/null
++++ b/internal/forwarder/measurement_period_test.go
+@@ -0,0 +1,35 @@
++package forwarder
++
++import (
++	"github.com/free5gc/go-gtp5gnl"
++	"github.com/khirono/go-nl"
++	"github.com/wmnsk/go-pfcp/ie"
++	"testing"
++	"time"
++)
++
++func TestMeasurementPeriodSeconds(t *testing.T) {
++	g := &Gtp5g{}
++	create, err := g.BuildCreateURRPlan(1, ie.NewCreateURR(ie.NewURRID(1), ie.NewMeasurementPeriod(10*time.Second)))
++	if err != nil {
++		t.Fatal(err)
++	}
++	update, err := g.BuildUpdateURRPlan(1, ie.NewUpdateURR(ie.NewURRID(1), ie.NewMeasurementPeriod(10*time.Second)))
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, plan := range []*URRPlan{create, update} {
++		found := false
++		for _, attr := range plan.Attrs {
++			if attr.Type == gtp5gnl.URR_MEASUREMENT_PERIOD {
++				found = true
++				if attr.Value != nl.AttrU32(10) {
++					t.Fatalf("kernel expects 10 seconds, got %v", attr.Value)
++				}
++			}
++		}
++		if !found {
++			t.Fatal("missing period")
++		}
++	}
++}

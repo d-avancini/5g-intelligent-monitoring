@@ -1,0 +1,17 @@
+# Pinned exactly (services/README.md). Model SDKs: openai for any OpenAI-compatible endpoint, anthropic for the
+# Anthropic Messages API; the MCP SDK is the client side of the same version mcp-server runs.
+mcp==2.3.0
+mcp-types==2.3.0
+httpx2==2.13.1
+pydantic==2.13.5
+starlette==1.7.0
+uvicorn==0.54.0
+openai==3.24.0
+anthropic==1.11.0
+prometheus-client==0.26.0
+opentelemetry-api==1.45.0
+opentelemetry-sdk==1.45.0
+opentelemetry-exporter-otlp-proto-http==1.45.0
+# Deterministic English check of the answer (language.py): langid ships its model in the package; numpy is its only dependency.
+langid==1.1.6
+numpy==2.5.4

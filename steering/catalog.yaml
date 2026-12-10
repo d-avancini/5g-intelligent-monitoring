@@ -1,0 +1,99 @@
+# Traffic steering on the lab's free5GC core from the chat (steering/README.md): authorised catalog.
+# Single source of truth for the SMF user-plane topology (DNAIs, PFD), the steering components of the core and the
+# steering controller. Every payload sent to the NEF is generated from these typed entries; nothing here is ever
+# supplied by the LLM, and a chat request can only select entries of this file.
+catalog_version: 3
+core: free5gc
+
+# AF identity used on the NEF northbound API (3gpp-traffic-influence/v1/{afId}/subscriptions).
+af_id: lab-steering-af
+
+# Scope aliases. "slice-1" resolves to a FULL S-NSSAI (SST and SD) plus a DNN: SST=1 alone is never a scope (both slices
+# of the core have SST 1). Membership is dynamic: every PDU session of this S-NSSAI + DNN on the core is in scope, as
+# found by the census of the controller; sessions of other slices (S-NSSAI 1/112233, pool 10.63.0.0/16) never are.
+scopes:
+  slice-1:
+    snssai: {sst: 1, sd: "010203"}
+    dnn: internet
+    ue_pool: 10.62.0.0/16
+    membership: dynamic
+
+# Application servers and the traffic the steering may cover. The flow description is installed in the SMF as the PFD
+# of af_app_id (free5GC v4.2.3 resolves the application of a single-UE AF request only through the SMF PFD table): it
+# matches only traffic between 10.10.10.10 and the slice-1 pool (any protocol: the ICMP RTT probe and iperf3).
+applications:
+  lab-server:
+    server_ipv4: 10.10.10.10
+    af_app_id: steer-lab-server
+    flow_description: permit out ip from 10.10.10.10 to 10.62.0.0/16
+    covers: [icmp-echo-probe, iperf3-tcp-5201]
+  # Out-of-scope address on the same DN server: never in a filter, used to prove flow isolation.
+  lab-server-control:
+    server_ipv4: 10.10.10.11
+    steerable: false
+
+# User-plane paths of slice-1. Both edge entries are REAL DNAIs configured on their PSA-UPF in the SMF; "central" is the
+# default path (no DNAI, the core's UPF, which also keeps the internet access of the slice) and is never requested through
+# the NEF: removing the managed subscriptions restores it.
+paths:
+  central: {dnai: null, upf_node: UPF, role: default-path}
+  edge-1: {dnai: edge-1, upf_node: PSA-EDGE1, role: dnai}
+  edge-2: {dnai: edge-2, upf_node: PSA-EDGE2, role: dnai}
+# Sentinel DNAI that marks the I-UPF as a non-anchor under the free5GC v4.2.3 UPF selection rules (a UPF whose DNN entry has
+# no DNAI list can be chosen as the default anchor: there must be only one, the central UPF). Never requestable.
+iupf_sentinel_dnai: transit-iupf
+
+# What a chat request may set and how a control behaves (steering/README.md, "Persistent control").
+control:
+  # the latency threshold of the request must fall in this range (ms); outside it the request is refused
+  latency_threshold_ms: {min: 5, max: 500}
+  # paths a request may name as primary/fallback (central is restored only by stopping the control)
+  requestable_paths: [edge-1, edge-2]
+  # slice-level criterion: RTT ICMP p95 UE -> server through the PDU session, pooled over the valid per-UE windows
+  rtt: {window_s: 20, trigger_windows: 3, min_member_coverage: 0.5}
+  census_interval_s: 10
+  max_failovers: 1
+  max_parallel_nef_requests: 4
+  # automatic attempts per member and target path (a mutation with an unknown outcome is reconciled, never repeated blindly)
+  max_member_attempts: 2
+
+# Steering components of the core (namespace free5gc, scripts/render/render-core-steering.py).
+topology:
+  namespace: free5gc
+  nef: {name: free5gc-nef, port: 8000}
+  # role: (deployment/service, SMF node name, SMF placeholder, interfaces, path); the central UPF is the Helm UPF
+  upfs:
+    iupf: {name: upf-iupf, node: I-UPF, placeholder: IUPF_POD_IP, interfaces: [N3, N9], path: null}
+    edge1: {name: upf-edge1, node: PSA-EDGE1, placeholder: EDGE1_POD_IP, interfaces: [N9], path: edge-1}
+    edge2: {name: upf-edge2, node: PSA-EDGE2, placeholder: EDGE2_POD_IP, interfaces: [N9], path: edge-2}
+  central_upf: {name: free5gc-free5gc-upf-upf, service: free5gc-free5gc-upf-upf-service, node: UPF}
+  dn: {name: lab-dn, port: 9120, server_addrs: [10.10.10.10, 10.10.10.11], route: 10.10.10.8/29}
+  # Point-to-point N6 links between each PSA of slice-1 and the DN server (IP-in-IP over the cluster network), PSA side .1,
+  # DN side .2; the return path follows the uplink branch (CONNMARK on the DN server).
+  n6_links:
+    central: {psa_addr: 192.0.2.1/30, dn_addr: 192.0.2.2/30, mark: 1, table: 101}
+    edge-1: {psa_addr: 192.0.2.5/30, dn_addr: 192.0.2.6/30, mark: 2, table: 102}
+    edge-2: {psa_addr: 192.0.2.9/30, dn_addr: 192.0.2.10/30, mark: 3, table: 103}
+
+# RTT probes: a sidecar of each RAN UE simulator (namespace ran, scripts/render/render-ran.py), bound to the PDU-session interface
+# whose address is in the slice-1 pool. A UE of the slice outside this list is still steered, but has no RTT measure.
+ue_simulators:
+  - {ue_ref: ue001, supi: imsi-208930000000001, probe: ue001-probe.ran.svc.cluster.local:9110}
+  - {ue_ref: ue002, supi: imsi-208930000000002, probe: ue002-probe.ran.svc.cluster.local:9110}
+  - {ue_ref: ue003, supi: imsi-208930000000003, probe: ue003-probe.ran.svc.cluster.local:9110}
+
+images:
+  # core UPF image + the N9 downlink compat change for gtp5g 0.9.5 (steering/patches/upf-n9-downlink-ue-addr.patch)
+  upf: localhost:5000/free5gc/upf:v4.2.3-nwdaf-urr-units-steer1
+  # NEF v4.2.3 + steering/patches/nef-forward-gpsi.patch (the PCF binds the AF session to the right UE) +
+  # nef-context-lock-order.patch (no deadlock between a subscription request and an SMF notification) +
+  # nef-subscription-consistency.patch (a PUT keeps the self link; a DELETE of a gone app session removes the subscription) +
+  # nef-af-create-race.patch (concurrent first subscriptions of an AF are all kept)
+  nef: localhost:5000/free5gc/nef:v4.2.3-steer4
+  # the core SMF image (nwdaf-oam + OpenTelemetry) + application-only PCC rules + session QERs freed only at release
+  # + OAM usage reports of the PSA behind the I-UPF + an SM policy update gives the context back its state
+  smf: localhost:5000/free5gc/smf:v4.2.3-nwdaf-oam-otel2-steer5
+  # DN server with per-branch taps, UE RTT probe, lab fault injector
+  lab: localhost:5000/lab/steering-lab:1.4.0
+  # UE RTT probe sidecars: the same code base, on demand (they send only while the controller holds their lease)
+  probe: localhost:5000/lab/steering-lab:1.4.0

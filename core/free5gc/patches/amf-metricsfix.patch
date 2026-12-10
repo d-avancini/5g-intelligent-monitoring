@@ -1,0 +1,77 @@
+diff --git a/internal/gmm/common/user_profile.go b/internal/gmm/common/user_profile.go
+index dca1927..6cdbbe0 100644
+--- a/internal/gmm/common/user_profile.go
++++ b/internal/gmm/common/user_profile.go
+@@ -104,15 +104,66 @@ func AttachRanUeToAmfUeAndReleaseOldHandover(amfUe *context.AmfUe, sourceRanUe,
+ }
+ 
+ func ClearHoldingRanUe(ranUe *context.RanUe) {
+-	if ranUe != nil {
++	if ranUe == nil {
++		logger.GmmLog.Warnf("RanUE is nil")
++		return
++	}
++
++	holdingAmfUe := ranUe.AmfUe
++	anType := ranUe.Ran.AnType
++
++	if holdingAmfUe != nil {
++		holdingAmfUe.GmmLog.Infof(
++			"Removing superseded holding AmfUe [supi:%s]",
++			holdingAmfUe.Supi,
++		)
++
++		/*
++			The holding AmfUe is being discarded without passing
++			through the normal GMM FSM ExitEvent.
++
++			Therefore its contribution to the current-state GMM
++			gauge has to be removed explicitly.
++		*/
++		if state := holdingAmfUe.State[anType]; state != nil &&
++			state.Current() != context.Deregistered {
++
++			business_metrics.DecrGmmStateGauge(
++				string(anType),
++				string(state.Current()),
++				holdingAmfUe.GmmStateEnterTime,
++			)
++		}
++
++		/*
++			Detach the RAN context through AmfUe so that the
++			connectivity/current-state metrics are updated too.
++		*/
++		holdingAmfUe.DetachRanUe(anType)
+ 		ranUe.DetachAmfUe()
+-		ranUe.Log.Infof("Clear Holding RanUE")
+-		causeGroup := ngapType.CausePresentRadioNetwork
+-		causeValue := ngapType.CauseRadioNetworkPresentReleaseDueToNgranGeneratedReason
+-		ngap_message.SendUEContextReleaseCommand(ranUe, context.UeContextReleaseUeContext, causeGroup, causeValue)
++
++		/*
++			Remove the obsolete AMF context.
++
++			This also calls DeleteAllSmContexts(), which removes
++			the old PDU sessions from the active-session gauge.
++		*/
++		holdingAmfUe.Remove()
+ 	} else {
+-		logger.GmmLog.Warnf("RanUE is nil")
++		ranUe.DetachAmfUe()
+ 	}
++
++	ranUe.Log.Infof("Clear Holding RanUE")
++
++	causeGroup := ngapType.CausePresentRadioNetwork
++	causeValue := ngapType.CauseRadioNetworkPresentReleaseDueToNgranGeneratedReason
++
++	ngap_message.SendUEContextReleaseCommand(
++		ranUe,
++		context.UeContextReleaseUeContext,
++		causeGroup,
++		causeValue,
++	)
+ }
+ 
+ func PurgeSubscriberData(ue *context.AmfUe, accessType models.AccessType) error {

@@ -1,0 +1,205 @@
+diff --git a/internal/context/oam_usage.go b/internal/context/oam_usage.go
+new file mode 100644
+index 0000000..6b922e0
+--- /dev/null
++++ b/internal/context/oam_usage.go
+@@ -0,0 +1,47 @@
++package context
++
++import "github.com/free5gc/pfcp/pfcpType"
++
++const OAMUsageCapacity = 256
++
++// OAMUsageReport copies raw PFCP interval measurements; it is not an analytics result.
++type OAMUsageReport struct {
++	Index          uint64
++	UPF            string
++	URRID          uint32
++	URSEQN         uint32
++	StartTime      int64
++	EndTime        int64
++	UplinkVolume   uint64
++	DownlinkVolume uint64
++	TotalVolume    uint64
++}
++
++// RecordOAMUsage is called with the session SMLock held, like HandleReports.
++// Select just the post-QoS N3/N6 URR in the supported single-UPF topology.
++func (s *SMContext) RecordOAMUsage(upf string, id *pfcpType.URRID, seq *pfcpType.URSEQN,
++	start *pfcpType.StartTime, end *pfcpType.EndTime, volume *pfcpType.VolumeMeasurement) {
++	selected, ok := s.UrrIdMap[N3N6_MAQE_URR]
++	if !ok || id == nil || id.UrrIdValue != selected || seq == nil || start == nil || end == nil || volume == nil {
++		return
++	}
++	if !volume.Ulvol || !volume.Dlvol || !volume.Tovol || start.StartTime.IsZero() || end.EndTime.Before(start.StartTime) {
++		return
++	}
++	for _, old := range s.OAMUsageReports {
++		if old.UPF == upf && old.URRID == id.UrrIdValue && old.URSEQN == seq.UrseqnValue &&
++			old.StartTime == start.StartTime.Unix() && old.EndTime == end.EndTime.Unix() {
++			return // PFCP retransmission, not a new measurement interval.
++		}
++	}
++	s.OAMUsageIndex++
++	sample := OAMUsageReport{Index: s.OAMUsageIndex, UPF: upf, URRID: id.UrrIdValue,
++		URSEQN: seq.UrseqnValue, StartTime: start.StartTime.Unix(), EndTime: end.EndTime.Unix(),
++		UplinkVolume: volume.UplinkVolume, DownlinkVolume: volume.DownlinkVolume, TotalVolume: volume.TotalVolume}
++	if len(s.OAMUsageReports) == OAMUsageCapacity {
++		copy(s.OAMUsageReports, s.OAMUsageReports[1:])
++		s.OAMUsageReports[len(s.OAMUsageReports)-1] = sample
++	} else {
++		s.OAMUsageReports = append(s.OAMUsageReports, sample)
++	}
++}
+diff --git a/internal/context/pfcp_reports.go b/internal/context/pfcp_reports.go
+index 3c8f943..9e809ec 100644
+--- a/internal/context/pfcp_reports.go
++++ b/internal/context/pfcp_reports.go
+@@ -18,6 +18,7 @@ func (smContext *SMContext) HandleReports(
+ 	upfId := upf.UUID()
+ 
+ 	for _, report := range usageReportRequest {
++		smContext.RecordOAMUsage(upfId, report.URRID, report.URSEQN, report.StartTime, report.EndTime, report.VolumeMeasurement)
+ 		usageReport.UrrId = report.URRID.UrrIdValue
+ 		usageReport.UpfId = upfId
+ 		if report.VolumeMeasurement == nil {
+@@ -43,6 +44,7 @@ func (smContext *SMContext) HandleReports(
+ 		smContext.UrrReports = append(smContext.UrrReports, usageReport)
+ 	}
+ 	for _, report := range usageReportModification {
++		smContext.RecordOAMUsage(upfId, report.URRID, report.URSEQN, report.StartTime, report.EndTime, report.VolumeMeasurement)
+ 		usageReport.UrrId = report.URRID.UrrIdValue
+ 		usageReport.UpfId = upfId
+ 		if report.VolumeMeasurement == nil {
+@@ -68,6 +70,7 @@ func (smContext *SMContext) HandleReports(
+ 		smContext.UrrReports = append(smContext.UrrReports, usageReport)
+ 	}
+ 	for _, report := range usageReportDeletion {
++		smContext.RecordOAMUsage(upfId, report.URRID, report.URSEQN, report.StartTime, report.EndTime, report.VolumeMeasurement)
+ 		usageReport.UrrId = report.URRID.UrrIdValue
+ 		usageReport.UpfId = upfId
+ 		if report.VolumeMeasurement == nil {
+diff --git a/internal/context/sm_context.go b/internal/context/sm_context.go
+index ca41566..f3e9cde 100644
+--- a/internal/context/sm_context.go
++++ b/internal/context/sm_context.go
+@@ -209,6 +209,9 @@ type SMContext struct {
+ 	// Cache the usage reports, sent from UPF
+ 	// Those information will be included in CDR.
+ 	UrrReports []UsageReport
++	// Independent bounded observational copy; charging still owns UrrReports.
++	OAMUsageReports []OAMUsageReport
++	OAMUsageIndex uint64
+ 
+ 	// Charging Related
+ 	ChargingDataRef string
+diff --git a/internal/sbi/processor/oam.go b/internal/sbi/processor/oam.go
+index dda3562..b9b6a5c 100644
+--- a/internal/sbi/processor/oam.go
++++ b/internal/sbi/processor/oam.go
+@@ -6,6 +6,7 @@ import (
+ 
+ 	"github.com/gin-gonic/gin"
+ 
++	"github.com/free5gc/nas/nasConvert"
+ 	"github.com/free5gc/openapi/models"
+ 	"github.com/free5gc/smf/internal/context"
+ 	"github.com/free5gc/smf/pkg/factory"
+@@ -13,16 +14,21 @@ import (
+ )
+ 
+ type PDUSessionInfo struct {
+-	Supi         string
+-	PDUSessionID string
+-	Dnn          string
+-	Sst          string
+-	Sd           string
+-	AnType       models.AccessType
+-	PDUAddress   string
+-	SessionRule  models.SessionRule
+-	UpCnxState   models.UpCnxState
+-	Tunnel       context.UPTunnel
++	SmContextRef        string
++	UsageReports        []context.OAMUsageReport
++	UsageReportCapacity int
++	Supi                string
++	PDUSessionID        string
++	Dnn                 string
++	Sst                 string
++	Sd                  string
++	AnType              models.AccessType
++	PDUAddress          string
++	PduSessionType      models.PduSessionType
++	SMContextState      string
++	SessionRule         models.SessionRule
++	UpCnxState          models.UpCnxState
++	Tunnel              context.UPTunnel
+ }
+ 
+ func (p *Processor) HandleOAMGetUEPDUSessionInfo(c *gin.Context, smContextRef string) {
+@@ -34,15 +40,22 @@ func (p *Processor) HandleOAMGetUEPDUSessionInfo(c *gin.Context, smContextRef st
+ 		return
+ 	}
+ 
++	smContext.SMLock.Lock()
++	defer smContext.SMLock.Unlock()
+ 	pduSessionInfo := &PDUSessionInfo{
+-		Supi:         smContext.Supi,
+-		PDUSessionID: strconv.Itoa(int(smContext.PDUSessionID)),
+-		Dnn:          smContext.Dnn,
+-		Sst:          strconv.Itoa(int(smContext.SNssai.Sst)),
+-		Sd:           smContext.SNssai.Sd,
+-		AnType:       smContext.AnType,
+-		PDUAddress:   smContext.PDUAddress.String(),
+-		UpCnxState:   smContext.UpCnxState,
++		SmContextRef:        smContext.Ref,
++		UsageReports:        smContext.OAMUsageReports,
++		UsageReportCapacity: context.OAMUsageCapacity,
++		PduSessionType:      nasConvert.PDUSessionTypeToModels(smContext.SelectedPDUSessionType),
++		SMContextState:      smContext.State().String(),
++		Supi:                smContext.Supi,
++		PDUSessionID:        strconv.Itoa(int(smContext.PDUSessionID)),
++		Dnn:                 smContext.Dnn,
++		Sst:                 strconv.Itoa(int(smContext.SNssai.Sst)),
++		Sd:                  smContext.SNssai.Sd,
++		AnType:              smContext.AnType,
++		PDUAddress:          smContext.PDUAddress.String(),
++		UpCnxState:          smContext.UpCnxState,
+ 		// Tunnel: context.UPTunnel{
+ 		// 	//UpfRoot:  smContext.Tunnel.UpfRoot,
+ 		// 	ULCLRoot: smContext.Tunnel.UpfRoot,
+diff --git a/internal/sbi/processor/oam_usage_test.go b/internal/sbi/processor/oam_usage_test.go
+new file mode 100644
+index 0000000..5ce061c
+--- /dev/null
++++ b/internal/sbi/processor/oam_usage_test.go
+@@ -0,0 +1,29 @@
++package processor
++
++import (
++	"github.com/free5gc/pfcp/pfcpType"
++	ctx "github.com/free5gc/smf/internal/context"
++	"testing"
++	"time"
++)
++
++func TestOAMUsagePreservesDeltaAndDeduplicates(t *testing.T) {
++	s := &ctx.SMContext{UrrIdMap: map[ctx.UrrType]uint32{ctx.N3N6_MAQE_URR: 2}}
++	start := &pfcpType.StartTime{StartTime: time.Unix(1000, 0)}
++	end := &pfcpType.EndTime{EndTime: time.Unix(1010, 0)}
++	v := &pfcpType.VolumeMeasurement{Ulvol: true, Dlvol: true, Tovol: true, UplinkVolume: 100, DownlinkVolume: 200, TotalVolume: 300}
++	for i := 0; i < 2; i++ {
++		s.RecordOAMUsage("upf", &pfcpType.URRID{UrrIdValue: 2}, &pfcpType.URSEQN{UrseqnValue: 1}, start, end, v)
++	}
++	s.RecordOAMUsage("upf", &pfcpType.URRID{UrrIdValue: 1}, &pfcpType.URSEQN{UrseqnValue: 1}, start, end, v)
++	s.RecordOAMUsage("upf", &pfcpType.URRID{UrrIdValue: 2}, &pfcpType.URSEQN{UrseqnValue: 2}, start, end, nil)
++	if len(s.OAMUsageReports) != 1 || s.OAMUsageReports[0].UplinkVolume != 100 || len(s.UrrReports) != 0 {
++		t.Fatal(s.OAMUsageReports)
++	}
++	for i := uint32(2); i < 260; i++ {
++		s.RecordOAMUsage("upf", &pfcpType.URRID{UrrIdValue: 2}, &pfcpType.URSEQN{UrseqnValue: i}, start, end, v)
++	}
++	if len(s.OAMUsageReports) != ctx.OAMUsageCapacity || s.OAMUsageReports[0].Index != 4 {
++		t.Fatal("bounded cache/index failed")
++	}
++}

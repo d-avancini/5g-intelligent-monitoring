@@ -1,0 +1,646 @@
+# Operational playbooks of the 5G lab (docs/llm-anomaly-diagnosis.md, "Operational playbooks").
+# Declarative and versioned: validated by services/analytics-service/playbooks.py at load time.
+# Nothing here is ever executed by the platform: automatic_execution is false everywhere (enforced),
+# items carry no shell command, only the documented procedure an operator may follow manually.
+# Kinds: read_only_check (risk none) | zero_risk | manual_mitigation | disruptive (risk medium/high).
+# Bump catalog_version on every change; bump a playbook's version when its content changes.
+schema_version: 1
+catalog_version: "2026-11-13.1"
+playbooks:
+  - id: nf-unavailable
+    version: 1
+    title: "NF non disponibile (piattaforma e metriche concordano)"
+    incident_types: [NF_UNAVAILABLE]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [metrics]
+    applicability_conditions:
+      - {field: state, op: in, value: [pending, active, recovering, unknown]}
+    possible_causes:
+      - "Pod della NF non in esecuzione o non pronto (crash, probe fallita, immagine non scaricabile)"
+      - "Repliche desiderate a 0: indisponibilità intenzionale o manutenzione"
+      - "Dipendenza non raggiungibile all'avvio (per esempio NRF o database del core)"
+    recommended_checks:
+      - id: confirm-health-window
+        text: "Confermare lo stato della NF su una finestra più ampia: NF_AVAILABILITY, NF_RESTARTS, platform_state e telemetry_state"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        evidence_required: [metrics]
+        verification: "Lo stato resta down su almeno due valutazioni distanziate"
+      - id: intentional-scale
+        text: "Verificare se l'indisponibilità è intenzionale (repliche desiderate a 0, manutenzione in corso) consultando lo stato dei workload"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Le repliche desiderate del Deployment della NF sono note e coerenti con l'operatività prevista"
+        reference: "docs/operations.md#cluster-state"
+      - id: nf-logs
+        text: "Leggere gli eventi di log della NF (categorie NF_UNAVAILABLE, NF_STARTUP, DATABASE_ERROR) nella stessa finestra"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Gli eventi spiegano o meno l'indisponibilità; un'assenza di log non è una prova"
+      - id: dependent-procedures
+        text: "Verificare l'esito delle procedure che coinvolgono la NF (PDU Session Establishment, registrazioni) nella finestra"
+        kind: read_only_check
+        priority: 3
+        risk: none
+        verification: "Procedure success, failure o unknown attribuite con il loro trace_id"
+    recommended_actions:
+      - id: wait-confirmation
+        text: "Non intervenire finché l'incidente non è confermato da due valutazioni distanziate"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        applicability_conditions:
+          - {field: state, op: eq, value: pending}
+        verification: "L'incidente passa ad active oppure viene risolto senza intervento"
+      - id: controlled-restart
+        text: "Se l'indisponibilità non è intenzionale e persiste, valutare un riavvio manuale controllato della NF seguendo la procedura documentata (per AMF, SMF o UPF: poi gNB e UE)"
+        kind: disruptive
+        priority: 4
+        risk: high
+        evidence_required: [metrics]
+        applicability_conditions:
+          - {field: state, op: eq, value: active}
+          - {field: correlation_confidence, op: in, value: [medium, high]}
+        verification: "NF_AVAILABILITY torna a 1 e l'incidente passa a recovering e poi resolved"
+        reference: "docs/operations.md#gnb-and-ues"
+    verification_steps:
+      - "NF_AVAILABILITY = 1 e platform_state ready su due valutazioni"
+      - "Lo stato dell'incidente diventa recovering e poi resolved nella sua timeline"
+    risk: high
+    rollback: "La piattaforma non modifica nulla. Un riavvio manuale non ha un rollback proprio: si verifica il ritorno allo stato precedente e, se peggiora, si ripristina la configurazione del Deployment registrata prima dell'intervento."
+    limitations:
+      - "Una correlazione temporale con log o NWDAF non dimostra la causa dell'indisponibilità"
+      - "Con una sola sorgente la confidenza dell'incidente è bassa: l'azione disruptive non viene proposta"
+    references: ["docs/operations.md#cluster-state", "docs/operations.md#gnb-and-ues", "docs/troubleshooting.md#free5gc-and-ran"]
+    automatic_execution: false
+
+  - id: telemetry-unavailable
+    version: 1
+    title: "Telemetria indisponibile con NF ancora operativa"
+    incident_types: [TELEMETRY_UNAVAILABLE]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions:
+      - {field: state, op: in, value: [pending, active, recovering, unknown]}
+    possible_causes:
+      - "Target di scrape non raggiungibile (porta metriche, Service o ServiceMonitor)"
+      - "Prometheus non riesce a leggere il target mentre la NF serve normalmente le richieste"
+    recommended_checks:
+      - id: platform-state
+        text: "Verificare che platform_state sia ready: in tal caso la NF è operativa e il problema riguarda solo l'osservabilità"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "platform_state ready e procedure che coinvolgono la NF ancora success"
+      - id: target-status
+        text: "Controllare lo stato del target Prometheus della NF (pannello Prometheus target status della dashboard metriche)"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Il target torna up e le serie della NF riprendono"
+        reference: "docs/observability.md#metrics"
+    recommended_actions:
+      - id: fix-scrape-config
+        text: "Verificare manualmente Service, porta metriche e ServiceMonitor della NF secondo la documentazione di osservabilità; non riavviare la NF per un problema di telemetria"
+        kind: manual_mitigation
+        priority: 2
+        risk: low
+        applicability_conditions:
+          - {field: state, op: eq, value: active}
+        verification: "telemetry_state torna available senza alcun riavvio della NF"
+        reference: "docs/observability.md#metrics"
+    verification_steps:
+      - "telemetry_state available e serie della NF di nuovo presenti"
+    risk: low
+    rollback: "Eventuali correzioni manuali della configurazione di scrape si annullano ripristinando il manifest versionato."
+    limitations:
+      - "TELEMETRY_UNAVAILABLE descrive l'osservabilità, non un guasto della NF"
+    references: ["docs/observability.md#metrics", "docs/troubleshooting.md#observability-and-tracing"]
+    automatic_execution: false
+
+  - id: sbi-error-rate-high
+    version: 1
+    title: "Tasso di errori SBI elevato"
+    incident_types: [NF_DEGRADATION]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [metrics]
+    applicability_conditions:
+      - any_of:
+          - {field: degraded_signals, op: contains, value: SBI_ERROR_RATE}
+          - {field: active_rule_signals, op: contains, value: SBI_ERROR_RATE}
+    possible_causes:
+      - "Richieste rifiutate dalla NF (4xx) per contesti sconosciuti o parametri non validi"
+      - "Errori interni o di una NF chiamata (5xx), per esempio dopo il riavvio di un peer"
+      - "Stato divergente fra NF (per esempio sessioni note all'AMF ma non allo SMF)"
+    recommended_checks:
+      - id: sbi-error-logs
+        text: "Leggere gli eventi di log SBI_ERROR della NF nella finestra e il loro numero di occorrenze"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Gli errori sono attribuiti a una rotta o a un peer specifico"
+      - id: failed-procedures
+        text: "Elencare le procedure failure o unknown nella finestra e leggere la trace di una procedura fallita (codice HTTP reale)"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Ogni failure ha un codice HTTP osservato; gli unknown restano unknown"
+      - id: peer-health
+        text: "Verificare lo stato delle NF chiamate dalla NF degradata"
+        kind: read_only_check
+        priority: 3
+        risk: none
+        verification: "Le NF peer risultano up oppure si individua quella non disponibile"
+    recommended_actions:
+      - id: observe-hysteresis
+        text: "Osservare se il tasso rientra sotto la soglia di recovery (isteresi della regola) prima di qualunque intervento"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "La regola passa a recovering e poi normal"
+      - id: resync-diverged-state
+        text: "Se i log indicano stato divergente fra NF, riagganciare manualmente solo gli UE coinvolti secondo la procedura documentata"
+        kind: manual_mitigation
+        priority: 3
+        risk: medium
+        evidence_required: [logs]
+        applicability_conditions:
+          - {field: state, op: eq, value: active}
+        verification: "Il tasso di errori torna a 0 senza nuovi errori 404 nella finestra successiva"
+        reference: "docs/operations.md#gnb-and-ues"
+    verification_steps:
+      - "SBI_ERROR_RATE sotto la soglia di recovery su due valutazioni"
+    risk: medium
+    rollback: "Il riaggancio di un UE non ha rollback: si verifica che registrazione e sessioni PDU tornino attive."
+    limitations:
+      - "Il tasso di errori non distingue da solo errori del chiamante da errori del chiamato"
+    references: ["docs/troubleshooting.md#free5gc-and-ran", "docs/nwdaf.md#2-adapter"]
+    automatic_execution: false
+
+  - id: sbi-latency-high
+    version: 1
+    title: "Latenza SBI elevata"
+    incident_types: [NF_DEGRADATION]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [metrics]
+    applicability_conditions:
+      - any_of:
+          - {field: degraded_signals, op: contains, value: SBI_INBOUND_LATENCY_P95}
+          - {field: active_rule_signals, op: contains, value: SBI_INBOUND_LATENCY_P95}
+    possible_causes:
+      - "Saturazione di CPU o memoria del pod della NF"
+      - "Lentezza di una NF chiamata o del database del core"
+      - "Pochi campioni nella finestra: un singolo valore lento pesa sul p95"
+    recommended_checks:
+      - id: latency-trend
+        text: "Confrontare la latenza p95 su finestre diverse e il numero di richieste: pochi campioni rendono il p95 instabile"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "La latenza elevata è confermata con un volume di richieste sufficiente"
+      - id: slow-traces
+        text: "Leggere la trace di una procedura recente e individuare lo span più lento"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Lo span più lento è attribuito a una NF o a una chiamata PFCP"
+    recommended_actions:
+      - id: observe-hysteresis
+        text: "Osservare se la latenza rientra sotto la soglia di recovery prima di qualunque intervento"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "La regola di latenza passa a recovering e poi normal"
+      - id: check-resources
+        text: "Verificare manualmente l'uso di CPU e memoria del pod della NF rispetto ai limiti dichiarati nel manifest"
+        kind: manual_mitigation
+        priority: 2
+        risk: low
+        applicability_conditions:
+          - {field: state, op: eq, value: active}
+        verification: "Le risorse risultano o meno sotto pressione; nessuna modifica senza una nuova valutazione"
+        reference: "docs/operations.md#metrics"
+    verification_steps:
+      - "SBI_INBOUND_LATENCY_P95 sotto la soglia di recovery su due valutazioni"
+    risk: low
+    rollback: "Nessuna modifica eseguita: le verifiche sono di sola lettura."
+    limitations:
+      - "La latenza SBI misura il control plane, non il piano utente"
+    references: ["docs/operations.md#metrics", "docs/operations.md#traces"]
+    automatic_execution: false
+
+  - id: nf-degraded-generic
+    version: 1
+    title: "NF degradata (restart o altri segnali)"
+    incident_types: [NF_DEGRADATION]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [metrics]
+    applicability_conditions:
+      - {field: degraded_signals, op: not_contains, value: SBI_ERROR_RATE}
+      - {field: degraded_signals, op: not_contains, value: SBI_INBOUND_LATENCY_P95}
+      - {field: active_rule_signals, op: not_contains, value: SBI_ERROR_RATE}
+      - {field: active_rule_signals, op: not_contains, value: SBI_INBOUND_LATENCY_P95}
+    possible_causes:
+      - "Riavvii del container nella finestra"
+      - "Disponibilità intermittente"
+    recommended_checks:
+      - id: degraded-reasons
+        text: "Leggere le motivazioni dello stato degraded e i KPI in warning o critical"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Ogni KPI degradato è identificato con valore e soglia"
+      - id: restart-logs
+        text: "Leggere gli eventi di log NF_STARTUP e NF_UNAVAILABLE della NF nella finestra"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "I riavvii sono collocati nel tempo"
+    recommended_actions:
+      - id: observe-stability
+        text: "Osservare la stabilità della NF sulla finestra successiva prima di qualunque intervento"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "Nessun nuovo riavvio e KPI di nuovo normal"
+    verification_steps:
+      - "Stato della NF up e nessun KPI in warning o critical"
+    risk: low
+    rollback: "Nessuna modifica eseguita."
+    limitations:
+      - "Un riavvio passato non indica da solo un problema in corso"
+    references: ["docs/operations.md#cluster-state"]
+    automatic_execution: false
+
+  - id: pdu-session-failure
+    version: 1
+    title: "PDU Session Establishment fallita"
+    incident_types: [PROCEDURE_FAILURE]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [traces]
+    applicability_conditions:
+      - {field: procedure_status, op: eq, value: failure}
+    possible_causes:
+      - "Rifiuto della richiesta da parte dello SMF o di una NF chiamata (codice HTTP 4xx)"
+      - "Errore interno o di instaurazione PFCP con la UPF (5xx)"
+      - "Stato della sessione divergente fra AMF e SMF"
+    recommended_checks:
+      - id: read-trace
+        text: "Leggere la trace della procedura: span fallito, rotta, metodo, codice HTTP reale e span PFCP"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        evidence_required: [traces]
+        verification: "Il fallimento è attribuito a uno span con il suo codice HTTP"
+      - id: repeat-check
+        text: "Verificare se il fallimento si ripete: elencare le PDU Session Establishment della finestra successiva"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Nuove procedure success indicano un evento isolato"
+      - id: smf-upf-health
+        text: "Verificare lo stato di SMF e UPF dello stesso core"
+        kind: read_only_check
+        priority: 3
+        risk: none
+        verification: "SMF e UPF up oppure NF indisponibile individuata"
+    recommended_actions:
+      - id: wait-retry
+        text: "Attendere il nuovo tentativo dell'UE (UERANSIM ristabilisce da sé una sessione rilasciata) prima di intervenire"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "Una nuova PDU Session Establishment success per lo stesso UE"
+      - id: reattach-ue
+        text: "Se il fallimento persiste per lo stesso UE, riagganciare manualmente quell'UE secondo la procedura documentata"
+        kind: disruptive
+        priority: 3
+        risk: medium
+        evidence_required: [traces]
+        applicability_conditions:
+          - {field: state, op: eq, value: active}
+          - {field: http_status_code, op: gte, value: 400}
+        verification: "Registrazione e sessioni PDU dell'UE di nuovo attive, nessun nuovo fallimento"
+        reference: "docs/operations.md#gnb-and-ues"
+    verification_steps:
+      - "PDU Session Establishment success nella finestra successiva"
+    risk: medium
+    rollback: "Il riaggancio di un UE non ha rollback: si verifica il ritorno di registrazione e sessioni."
+    limitations:
+      - "Solo il codice HTTP osservato definisce un failure; has_error da solo non basta"
+    references: ["docs/operations.md#registration-pdu-sessions-and-traffic", "docs/distributed-tracing.md#limitations"]
+    automatic_execution: false
+
+  - id: pdu-session-unknown
+    version: 1
+    title: "PDU Session Establishment con esito non osservato"
+    incident_types: [PROCEDURE_UNKNOWN]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [traces]
+    applicability_conditions:
+      - {field: procedure_status, op: eq, value: unknown}
+    possible_causes:
+      - "Risposta non ancora ingerita in Tempo (ritardo di ingestione)"
+      - "Span del lato server assente: richiesta mai arrivata o NF non instrumentata"
+      - "Timeout lato client senza risposta osservata"
+    recommended_checks:
+      - id: read-trace
+        text: "Leggere la trace: quali span esistono e quale risposta manca"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        evidence_required: [traces]
+        verification: "La parte mancante della procedura è identificata"
+      - id: recheck-later
+        text: "Ripetere la lettura della procedura dopo qualche minuto: l'esito può diventare osservabile"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Lo stato diventa success o failure con un codice reale, oppure resta unknown"
+    recommended_actions:
+      - id: do-not-treat-as-failure
+        text: "Non trattare la procedura come fallita: nessun intervento finché l'esito non è osservato"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "Nessuna azione intrapresa sulla base di un esito sconosciuto"
+    verification_steps:
+      - "La procedura ha un esito osservato oppure è dichiarata non osservabile"
+    risk: none
+    rollback: "Nessuna modifica eseguita."
+    limitations:
+      - "unknown significa esito non osservato, mai failure"
+    references: ["docs/distributed-tracing.md#limitations"]
+    automatic_execution: false
+
+  - id: backend-prometheus-unavailable
+    version: 1
+    title: "Backend Prometheus non disponibile"
+    incident_types: [BACKEND_UNAVAILABLE, NF_UNAVAILABLE, NF_DEGRADATION, TELEMETRY_UNAVAILABLE, NWDAF_PIPELINE_DEGRADED]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions:
+      - {field: unavailable_sources, op: contains, value: prometheus}
+    possible_causes:
+      - "Pod di Prometheus non pronto o in riavvio"
+      - "Circuito aperto dell'analytics-service dopo errori ripetuti"
+    recommended_checks:
+      - id: backend-status
+        text: "Verificare la raggiungibilità di Prometheus (stato dei backend dell'analytics-service) e lo stato del suo pod"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Prometheus raggiungibile di nuovo"
+        reference: "docs/operations.md#cluster-state"
+    recommended_actions:
+      - id: restore-backend
+        text: "Ripristinare manualmente Prometheus secondo la documentazione di osservabilità; nel frattempo i dati mancanti non indicano un guasto della rete"
+        kind: manual_mitigation
+        priority: 2
+        risk: low
+        verification: "I KPI tornano disponibili e gli incidenti in stato unknown vengono rivalutati"
+        reference: "docs/observability.md#metrics"
+    verification_steps:
+      - "Prometheus raggiungibile e KPI di nuovo presenti"
+    risk: low
+    rollback: "Nessuna modifica eseguita dalla piattaforma."
+    limitations:
+      - "L'indisponibilità di Prometheus è un problema di osservabilità, non della rete 5G"
+    references: ["docs/observability.md#metrics"]
+    automatic_execution: false
+
+  - id: backend-loki-unavailable
+    version: 1
+    title: "Backend Loki non disponibile"
+    incident_types: [BACKEND_UNAVAILABLE, NF_UNAVAILABLE, NF_DEGRADATION]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions:
+      - {field: unavailable_sources, op: contains, value: loki}
+    possible_causes:
+      - "Gateway o pod di Loki non pronti"
+    recommended_checks:
+      - id: backend-status
+        text: "Verificare la raggiungibilità di Loki (stato dei backend dell'analytics-service) e lo stato dei suoi pod"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Loki raggiungibile di nuovo"
+        reference: "docs/operations.md#logs"
+    recommended_actions:
+      - id: restore-backend
+        text: "Ripristinare manualmente Loki secondo la documentazione di osservabilità; l'assenza di log non è una prova di assenza di errori"
+        kind: manual_mitigation
+        priority: 2
+        risk: low
+        verification: "Gli eventi di log tornano disponibili"
+        reference: "docs/observability.md#logs"
+    verification_steps:
+      - "Loki raggiungibile ed eventi di log di nuovo restituiti"
+    risk: low
+    rollback: "Nessuna modifica eseguita dalla piattaforma."
+    limitations:
+      - "Senza Loki la correlazione degli incidenti perde la fonte log: la confidenza può scendere"
+    references: ["docs/observability.md#logs"]
+    automatic_execution: false
+
+  - id: backend-tempo-unavailable
+    version: 1
+    title: "Backend Tempo non disponibile"
+    incident_types: [BACKEND_UNAVAILABLE, PROCEDURE_FAILURE, PROCEDURE_UNKNOWN]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions:
+      - {field: unavailable_sources, op: contains, value: tempo}
+    possible_causes:
+      - "Pod di Tempo non pronto, riavviato o in esaurimento di memoria"
+    recommended_checks:
+      - id: backend-status
+        text: "Verificare la raggiungibilità di Tempo (stato dei backend dell'analytics-service) e il numero di riavvii del suo pod"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Tempo raggiungibile di nuovo"
+        reference: "docs/operations.md#traces"
+    recommended_actions:
+      - id: restore-backend
+        text: "Ripristinare manualmente Tempo secondo la documentazione del tracing; nel frattempo le procedure non sono classificabili"
+        kind: manual_mitigation
+        priority: 2
+        risk: low
+        verification: "Le procedure tornano classificate con il loro trace_id"
+        reference: "docs/distributed-tracing.md#rollback"
+    verification_steps:
+      - "Tempo raggiungibile e procedure di nuovo restituite"
+    risk: low
+    rollback: "Nessuna modifica eseguita dalla piattaforma."
+    limitations:
+      - "Senza Tempo nessuna procedura può essere dichiarata success o failure"
+    references: ["docs/distributed-tracing.md#limitations"]
+    automatic_execution: false
+
+  - id: nwdaf-abnormal-uncalibrated
+    version: 1
+    title: "Anomalia NWDAF (punteggio non calibrato)"
+    incident_types: [NWDAF_ABNORMAL_UNCALIBRATED]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions: []
+    possible_causes:
+      - "Traffico fuori distribuzione rispetto al modello addestrato di OAI-NWDAF"
+    recommended_checks:
+      - id: read-nwdaf
+        text: "Leggere ABNORMAL_BEHAVIOUR e le altre analytics NWDAF del core con il loro stato e i limiti dichiarati"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Il punteggio è riportato come punteggio non calibrato, mai come probabilità"
+      - id: corroborate
+        text: "Cercare conferme indipendenti (KPI, incidenti, procedure) prima di considerare l'anomalia reale"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Esiste o meno una seconda sorgente concordante"
+    recommended_actions:
+      - id: no-action-on-score
+        text: "Non intervenire sulla base del solo punteggio NWDAF"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "Nessun intervento senza evidenza operativa concordante"
+    verification_steps:
+      - "Assenza o presenza di evidenza operativa concordante documentata"
+    risk: none
+    rollback: "Nessuna modifica eseguita."
+    limitations:
+      - "ABNORMAL_BEHAVIOUR è un punteggio non calibrato (calibrated_probability=false), non una probabilità"
+    references: ["docs/nwdaf.md#4-analytics"]
+    automatic_execution: false
+
+  - id: nwdaf-pipeline-degraded
+    version: 1
+    title: "Pipeline di analytics NWDAF degradata"
+    incident_types: [NWDAF_PIPELINE_DEGRADED]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: [nwdaf]
+    applicability_conditions: []
+    possible_causes:
+      - "Adapter o exporter NWDAF non aggiornati o in errore"
+      - "Sottoscrizione NWDAF persa dopo il riavvio di una NF OAI"
+    recommended_checks:
+      - id: pipeline-gates
+        text: "Leggere lo stato delle cinque analytics NWDAF del core e dei loro gate di aggiornamento"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Le analytics indisponibili o non aggiornate sono identificate"
+        reference: "docs/nwdaf.md#9-verification"
+    recommended_actions:
+      - id: pipeline-procedure
+        text: "Seguire manualmente la verifica rapida della pipeline NWDAF documentata; la rete 5G può essere sana"
+        kind: manual_mitigation
+        priority: 2
+        risk: low
+        applicability_conditions:
+          - {field: state, op: eq, value: active}
+        verification: "Le analytics tornano available"
+        reference: "docs/operations.md#nwdaf"
+    verification_steps:
+      - "Analytics NWDAF di nuovo available"
+    risk: low
+    rollback: "Nessuna modifica eseguita dalla piattaforma."
+    limitations:
+      - "Una pipeline analytics degradata non è un guasto delle NF del core"
+    references: ["docs/nwdaf.md#9-verification", "docs/operations.md#nwdaf"]
+    automatic_execution: false
+
+  - id: insufficient-data
+    version: 1
+    title: "Dati insufficienti per una diagnosi"
+    incident_types: [INSUFFICIENT_DATA, NF_UNAVAILABLE, NF_DEGRADATION, TELEMETRY_UNAVAILABLE, PROCEDURE_FAILURE, PROCEDURE_UNKNOWN,
+                     NWDAF_PIPELINE_DEGRADED]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions:
+      - any_of:
+          - {field: situations, op: contains, value: INSUFFICIENT_DATA}
+          - {field: state, op: eq, value: unknown}
+    possible_causes:
+      - "Sorgenti di osservabilità non disponibili o serie assenti nella finestra"
+    recommended_checks:
+      - id: sources
+        text: "Identificare quali sorgenti mancano e se sono indisponibili o semplicemente senza campioni"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Ogni sorgente mancante è classificata"
+      - id: wider-window
+        text: "Ripetere la lettura con una finestra più ampia, entro i 7 giorni"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Compaiono o meno dati sufficienti"
+    recommended_actions:
+      - id: no-diagnosis
+        text: "Non formulare diagnosi né interventi finché i dati restano insufficienti"
+        kind: zero_risk
+        priority: 1
+        risk: none
+        verification: "La risposta dichiara unknown invece di una diagnosi"
+    verification_steps:
+      - "Dati sufficienti oppure esito dichiarato unknown"
+    risk: none
+    rollback: "Nessuna modifica eseguita."
+    limitations:
+      - "unknown significa evidenza insufficiente: non è normal, success né failure"
+    references: ["docs/analytics-service.md"]
+    automatic_execution: false
+
+  - id: no-anomaly-detected
+    version: 1
+    title: "Nessuna anomalia rilevata"
+    incident_types: [NO_ANOMALY_DETECTED]
+    cores: [free5gc, oai]
+    network_functions: [any]
+    required_evidence: []
+    applicability_conditions:
+      - {field: open_incidents, op: eq, value: 0}
+    possible_causes: []
+    recommended_checks:
+      - id: routine-health
+        text: "Controllo ordinario: stato della NF e KPI nella finestra, nessun incidente aperto"
+        kind: read_only_check
+        priority: 1
+        risk: none
+        verification: "Stato up, KPI normal e nessun incidente aperto"
+      - id: anomaly-rules
+        text: "Verificare che le regole di anomalia della NF siano normal e non unknown"
+        kind: read_only_check
+        priority: 2
+        risk: none
+        verification: "Nessuna regola active, pending o recovering"
+    recommended_actions: []
+    verification_steps:
+      - "Nessun incidente aperto alla valutazione successiva"
+    risk: none
+    rollback: "Nessuna modifica eseguita."
+    limitations:
+      - "Nessuna anomalia rilevata non dimostra l'assenza di problemi non osservabili (QoS, piano utente)"
+    references: ["docs/anomaly-detection.md"]
+    automatic_execution: false

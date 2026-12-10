@@ -1,0 +1,44 @@
+diff --git a/internal/sbi/processor/ti.go b/internal/sbi/processor/ti.go
+index 1b0bc4a..09047c4 100644
+--- a/internal/sbi/processor/ti.go
++++ b/internal/sbi/processor/ti.go
+@@ -498,6 +498,10 @@ func (p *Processor) convertTrafficInfluSubToAppSessionContext(
+ 			UeIpv4:    tiSub.Ipv4Addr,
+ 			UeIpv6:    tiSub.Ipv6Addr,
+ 			UeMac:     tiSub.MacAddr,
++			// steering-lab compat (docs/traffic-steering.md): forward the AF-provided GPSI so that the PCF binds the
++			// application session through its GPSI lookup (first match) instead of its IPv4-only lookup, which in
++			// PCF v4.2.3 keeps the result of the LAST UE iterated and fails whenever several UEs are known to the PCF.
++			Gpsi: tiSub.Gpsi,
+ 			NotifUri:  tiSub.NotificationDestination,
+ 			SuppFeat:  tiSub.SuppFeat,
+ 			Dnn:       tiSub.Dnn,
+diff --git a/internal/sbi/processor/ti_steer_test.go b/internal/sbi/processor/ti_steer_test.go
+new file mode 100644
+index 0000000..fbe6b60
+--- /dev/null
++++ b/internal/sbi/processor/ti_steer_test.go
+@@ -0,0 +1,23 @@
++package processor
++
++import (
++	"testing"
++
++	"github.com/free5gc/openapi/models"
++	"github.com/stretchr/testify/require"
++)
++
++// steering-lab compat (docs/traffic-steering.md): the GPSI provided by the AF reaches the PCF app session request,
++// together with the UE IPv4 address; without GPSI the request is unchanged.
++func TestConvertTrafficInfluSubForwardsGpsi(t *testing.T) {
++	p := &Processor{}
++	sub := &models.NefTrafficInfluSub{AfAppId: "steer-lab-server", Dnn: "steer", Snssai: &models.Snssai{Sst: 1, Sd: "010203"},
++		Gpsi: "msisdn-208930000000101", Ipv4Addr: "10.66.0.1",
++		TrafficRoutes: []*models.RouteToLocation{{Dnai: "edge-1"}}, NotificationDestination: "http://af.example/cb"}
++	asc := p.convertTrafficInfluSubToAppSessionContext(sub, "1")
++	require.Equal(t, "msisdn-208930000000101", asc.AscReqData.Gpsi)
++	require.Equal(t, "10.66.0.1", asc.AscReqData.UeIpv4)
++	require.Equal(t, "edge-1", asc.AscReqData.AfRoutReq.RouteToLocs[0].Dnai)
++	sub.Gpsi = ""
++	require.Empty(t, p.convertTrafficInfluSubToAppSessionContext(sub, "1").AscReqData.Gpsi)
++}

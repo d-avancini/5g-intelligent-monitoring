@@ -1,0 +1,14 @@
+{
+  "version": "2026-11-13",
+  "derived_from": ["docs/nwdaf-semantic-integration.md", "docs/nwdaf.md", "services/analytics-service/nwdaf_analyzer.py"],
+  "transport": "the analytics of both OAI-NWDAF pipelines are read only through Prometheus (series nwdaf_*{core}), never from MongoDB or from the NWDAF APIs",
+  "independence": "free5GC and OAI have separate NWDAF pipelines: their values are independent and need not match",
+  "status_values": ["available", "stale", "unavailable", "unknown"],
+  "analytics": {
+    "NUM_OF_UE": {"unit": "ue", "semantic_type": "count", "window": "fixed 24 h on the NWDAF side", "meaning": "SUPIs observed as REGISTERED by the pipeline within its internal window", "limits": ["does not guarantee the current state of the cluster (periodic refresh on the adapter side)"]},
+    "SESS_SUCC_RATIO": {"unit": "supi_count", "semantic_type": "count", "window": "fixed 24 h on the NWDAF side", "meaning": "distinct SUPIs with at least one PDU_SES_EST in the window", "limits": ["NOT a percentage or a success ratio", "NOT the number of active sessions", "does not count failed attempts"]},
+    "UE_MOBILITY": {"unit": "location_list", "semantic_type": "list", "window": "instantaneous (last known location)", "meaning": "last PLMN/TAC/NR Cell ID location per SUPI", "limits": ["not a mobility track over time", "SUPI always pseudonymised (supi_ref)", "OAI: sentinel timestamp, timestamp_available=false"]},
+    "UE_COMMUNICATION": {"unit": "bytes", "semantic_type": "aggregate", "window": "fixed 24 h on the NWDAF side", "meaning": "UL/DL traffic, duration and standard deviation aggregated over the core", "limits": ["no per-SUPI granularity"]},
+    "ABNORMAL_BEHAVIOUR": {"unit": "ratio_0_100", "semantic_type": "score", "window": "instantaneous (last notification)", "meaning": "ADS ratio of the UNEXPECTED_LARGE_RATE_FLOW model: distance from the trained baseline", "limits": ["calibrated_probability=false: NOT a probability of anomaly", "model trained on traffic of a few tens of bytes: real traffic is out of distribution on both cores", "global window on the NWDAF side, not filtered by SUPI"]}
+  }
+}

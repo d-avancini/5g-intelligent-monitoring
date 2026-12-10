@@ -1,0 +1,112 @@
+diff --git a/internal/context/nef_context.go b/internal/context/nef_context.go
+index 3e4c885..a0eb677 100644
+--- a/internal/context/nef_context.go
++++ b/internal/context/nef_context.go
+@@ -93,6 +93,21 @@ func (c *NefContext) NewAf(afID string) *AfData {
+ 	return af
+ }
+ 
++// GetOrNewAf returns the AF with this id, creating and adding it atomically when it does not exist: concurrent first
++// requests of the same AF share one AfData (and so one subscription ID sequence) instead of each creating its own, the
++// last of which would replace the others in the map and lose their subscriptions.
++func (c *NefContext) GetOrNewAf(afID string) *AfData {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	if af, ok := c.afs[afID]; ok {
++		return af
++	}
++	af := c.NewAf(afID)
++	c.afs[afID] = af
++	af.Log.Infoln("AF is added")
++	return af
++}
++
+ func (c *NefContext) AddAf(af *AfData) {
+ 	c.mu.Lock()
+ 	defer c.mu.Unlock()
+diff --git a/internal/sbi/processor/ti.go b/internal/sbi/processor/ti.go
+index 501de16..9f92ebc 100644
+--- a/internal/sbi/processor/ti.go
++++ b/internal/sbi/processor/ti.go
+@@ -64,16 +64,7 @@ func (p *Processor) PostTrafficInfluenceSubscription(
+ 	}
+ 
+ 	nefCtx := p.Context()
+-	af := nefCtx.GetAf(afID)
+-	if af == nil {
+-		af = nefCtx.NewAf(afID)
+-		if af == nil {
+-			pd := openapi.ProblemDetailsSystemFailure("No resource can be allocated")
+-			c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+-			c.JSON(int(pd.Status), pd)
+-			return
+-		}
+-	}
++	af := nefCtx.GetOrNewAf(afID)
+ 
+ 	af.Mu.Lock()
+ 	defer af.Mu.Unlock()
+@@ -138,8 +129,6 @@ func (p *Processor) PostTrafficInfluenceSubscription(
+ 	af.Subs[afSub.SubID] = afSub
+ 	af.Log.Infoln("Subscription is added")
+ 
+-	nefCtx.AddAf(af)
+-
+ 	// Create Location URI
+ 	tiSub.Self = p.genTrafficInfluSubURI(afID, afSub.SubID)
+ 	headers := map[string][]string{
+diff --git a/internal/sbi/processor/ti_concurrency_test.go b/internal/sbi/processor/ti_concurrency_test.go
+new file mode 100644
+index 0000000..e2a0554
+--- /dev/null
++++ b/internal/sbi/processor/ti_concurrency_test.go
+@@ -0,0 +1,49 @@
++package processor
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"sync"
++	"testing"
++
++	"github.com/gin-gonic/gin"
++	"github.com/stretchr/testify/require"
++	"gopkg.in/h2non/gock.v1"
++)
++
++// Concurrent first subscriptions of an AF the NEF does not know yet (e.g. right after a NEF restart) must end in one AF
++// holding every subscription under distinct IDs: before the fix each request created its own AF, the last one replaced the
++// others and their subscriptions (whose PCF app sessions exist) became unreachable, all with SubID "1".
++func TestConcurrentFirstSubscriptionsOfAnAfAreAllKept(t *testing.T) {
++	initNRFDiscPCFStub()
++	initPCFPaPostAppSessionsStub(http.StatusCreated)
++	defer gock.Off()
++
++	nefCtx := nefApp.Context()
++	defer func() { nefCtx.DeleteAf("af-race"); nefCtx.ResetCorreID() }()
++
++	const n = 8
++	var wg sync.WaitGroup
++	codes := make([]int, n)
++	for i := 0; i < n; i++ {
++		wg.Add(1)
++		go func(i int) {
++			defer wg.Done()
++			rec := httptest.NewRecorder()
++			c, _ := gin.CreateTestContext(rec)
++			sub := tiSub3ForAf1
++			nefApp.Processor().PostTrafficInfluenceSubscription(c, "af-race", &sub)
++			c.Writer.WriteHeaderNow()
++			codes[i] = rec.Code
++		}(i)
++	}
++	wg.Wait()
++	for _, code := range codes {
++		require.Equal(t, http.StatusCreated, code)
++	}
++	af := nefCtx.GetAf("af-race")
++	require.NotNil(t, af)
++	af.Mu.RLock()
++	defer af.Mu.RUnlock()
++	require.Len(t, af.Subs, n)
++}

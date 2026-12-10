@@ -1,0 +1,266 @@
+--- a/smf/internal/context/datapath.go	2026-09-05 17:31:01.597065838 +0200
++++ b/smf/internal/context/datapath.go	2026-10-22 00:21:42.954373151 +0200
+@@ -3,6 +3,7 @@
+ import (
+ 	"fmt"
+ 	"strconv"
++	"strings"
+ 
+ 	"github.com/google/uuid"
+ 
+@@ -221,6 +222,89 @@
+ 	return nil
+ }
+ 
++// steering-lab compat (docs/traffic-steering.md, patches/steering/smf-shared-qer-release.patch).
++// The session-level QERs of a UPF (session AMBR QER in smContext.AMBRQerMap, default-QFI QER in smContext.QerUpfMap) are
++// shared by every data path of the session that crosses that UPF, and they stay installed in the UPF until the PFCP
++// session is deleted (the SMF never sends Remove QER). Freeing them when ONE data path was deactivated (an AF
++// traffic-routing PCC rule removed) left the maps pointing to a freed ID: re-activating a path on that UPF found the ID
++// in the map but not in the pool and created its PDRs with NO QER, i.e. QFI 0. With QFI 0 and GTP-U sequence numbers,
++// gtp5g 0.9.5 writes a G-PDU header whose length counts a PDU Session Container it did not write (free5gc/gtp5g#130,
++// fixed in v0.10.0); an I-UPF relays that header unchanged to the gNB, and UERANSIM's nr-gnb aborted on it
++// (readOctetString: out of bounds). Session-level QERs are now freed only when the session is released
++// (ReleaseSessionQERs), and any other QER is kept while another activated data path of the session still references it.
++func sessionLevelQER(smContext *SMContext, upf *UPF, qer *QER) bool {
++	if upf == nil || qer == nil {
++		return false
++	}
++	if id, ok := smContext.AMBRQerMap[upf.uuid]; ok && id == qer.QERID {
++		return true
++	}
++	prefix := upf.uuid.String() + ":"
++	for key, id := range smContext.QerUpfMap {
++		if id == qer.QERID && strings.HasPrefix(key, prefix) {
++			return true
++		}
++	}
++	return false
++}
++
++func qerInUseByOtherPath(smContext *SMContext, self *DataPathNode, qer *QER) bool {
++	pools := []DataPathPool{}
++	if smContext.Tunnel != nil {
++		pools = append(pools, smContext.Tunnel.DataPathPool)
++	}
++	if smContext.DCTunnel != nil {
++		pools = append(pools, smContext.DCTunnel.DataPathPool)
++	}
++	for _, pool := range pools {
++		for _, dp := range pool {
++			if dp == nil || !dp.Activated {
++				continue
++			}
++			for n := dp.FirstDPNode; n != nil; n = n.Next() {
++				if n == self || n.UPF != self.UPF {
++					continue
++				}
++				for _, t := range []*GTPTunnel{n.UpLinkTunnel, n.DownLinkTunnel} {
++					if t == nil || t.PDR == nil {
++						continue
++					}
++					for _, q := range t.PDR.QER {
++						if q != nil && q.QERID == qer.QERID {
++							return true
++						}
++					}
++				}
++			}
++		}
++	}
++	return false
++}
++
++// ReleaseSessionQERs frees, at session release, the session-level QERs of the given UPFs kept by sessionLevelQER.
++func (smContext *SMContext) ReleaseSessionQERs(upfs []*UPF) {
++	for _, upf := range upfs {
++		if upf == nil {
++			continue
++		}
++		if id, ok := smContext.AMBRQerMap[upf.uuid]; ok {
++			if err := upf.RemoveQER(&QER{QERID: id}); err != nil {
++				logger.CtxLog.Warnln("ReleaseSessionQERs", err)
++			}
++			delete(smContext.AMBRQerMap, upf.uuid)
++		}
++		prefix := upf.uuid.String() + ":"
++		for key, id := range smContext.QerUpfMap {
++			if strings.HasPrefix(key, prefix) {
++				if err := upf.RemoveQER(&QER{QERID: id}); err != nil {
++					logger.CtxLog.Warnln("ReleaseSessionQERs", err)
++				}
++				delete(smContext.QerUpfMap, key)
++			}
++		}
++	}
++}
++
+ func (node *DataPathNode) DeactivateUpLinkTunnel(smContext *SMContext) {
+ 	if pdr := node.UpLinkTunnel.PDR; pdr != nil {
+ 		upfId := node.UPF.UUID()
+@@ -246,7 +330,7 @@
+ 		}
+ 		if qerList := pdr.QER; qerList != nil {
+ 			for _, qer := range qerList {
+-				if qer != nil {
++				if qer != nil && !sessionLevelQER(smContext, node.UPF, qer) && !qerInUseByOtherPath(smContext, node, qer) {
+ 					err = node.UPF.RemoveQER(qer)
+ 					if err != nil {
+ 						logger.CtxLog.Warnln("Deactivated UpLinkTunnel", err)
+@@ -292,7 +376,7 @@
+ 		}
+ 		if qerList := pdr.QER; qerList != nil {
+ 			for _, qer := range qerList {
+-				if qer != nil {
++				if qer != nil && !sessionLevelQER(smContext, node.UPF, qer) && !qerInUseByOtherPath(smContext, node, qer) {
+ 					err = node.UPF.RemoveQER(qer)
+ 					if err != nil {
+ 						logger.CtxLog.Warnln("Deactivated UpLinkDctunnel", err)
+@@ -338,7 +422,7 @@
+ 		}
+ 		if qerList := pdr.QER; qerList != nil {
+ 			for _, qer := range qerList {
+-				if qer != nil {
++				if qer != nil && !sessionLevelQER(smContext, node.UPF, qer) && !qerInUseByOtherPath(smContext, node, qer) {
+ 					err = node.UPF.RemoveQER(qer)
+ 					if err != nil {
+ 						logger.CtxLog.Warnln("Deactivated DownLinkTunnel", err)
+@@ -384,7 +468,7 @@
+ 		}
+ 		if qerList := pdr.QER; qerList != nil {
+ 			for _, qer := range qerList {
+-				if qer != nil {
++				if qer != nil && !sessionLevelQER(smContext, node.UPF, qer) && !qerInUseByOtherPath(smContext, node, qer) {
+ 					err = node.UPF.RemoveQER(qer)
+ 					if err != nil {
+ 						logger.CtxLog.Warnln("Deactivated DownLinkDctunnel", err)
+--- a/smf/internal/context/datapath_steer_test.go	1970-01-01 01:00:00.000000000 +0100
++++ b/smf/internal/context/datapath_steer_test.go	2026-10-22 00:21:42.954469835 +0200
+@@ -0,0 +1,103 @@
++package context
++
++import (
++	"context"
++	"net"
++	"testing"
++
++	"github.com/google/uuid"
++
++	"github.com/free5gc/pfcp/pfcpType"
++)
++
++// steering-lab compat (docs/traffic-steering.md, patches/steering/smf-shared-qer-release.patch): deactivating an AF
++// traffic-routing data path must not free a session-level QER; a path re-activated on the same UPF must find it again.
++func steerUPF(t *testing.T, ip string) *UPF {
++	nodeID := pfcpType.NodeID{NodeIdType: pfcpType.NodeIdTypeIpv4Address, IP: net.ParseIP(ip).To4()}
++	upf := NewUPF(&nodeID, nil)
++	upf.uuid = uuid.New()
++	upf.AssociationContext = context.Background()
++	return upf
++}
++
++func steerNode(t *testing.T, upf *UPF, qer *QER) *DataPathNode {
++	n := NewDataPathNode()
++	n.UPF = upf
++	for _, tun := range []*GTPTunnel{n.UpLinkTunnel, n.DownLinkTunnel} {
++		pdr, err := upf.AddPDR()
++		if err != nil {
++			t.Fatal(err)
++		}
++		far, err := upf.AddFAR()
++		if err != nil {
++			t.Fatal(err)
++		}
++		pdr.FAR = far
++		pdr.QER = []*QER{qer}
++		tun.PDR = pdr
++	}
++	return n
++}
++
++func steerSMContext(ips ...string) *SMContext {
++	pfcpCtx := map[string]*PFCPSessionContext{}
++	for _, ip := range ips {
++		pfcpCtx[ip] = &PFCPSessionContext{PDRs: map[uint16]*PDR{}}
++	}
++	return &SMContext{Tunnel: NewUPTunnel(), PFCPContext: pfcpCtx, AMBRQerMap: map[uuid.UUID]uint32{}, QerUpfMap: map[string]uint32{}}
++}
++
++// The live failure (2026-10-21): a PSA reached ONLY by the AF routing path (edge-2). Its session AMBR QER was freed when
++// the routing was removed, so re-steering to edge-2 created PDRs without QER (QFI 0) and the gNB crashed.
++func TestSteerSessionAmbrQerOfPccOnlyUpfSurvivesDeactivation(t *testing.T) {
++	edge := steerUPF(t, "10.0.0.2")
++	ambr, err := edge.AddQER()
++	if err != nil {
++		t.Fatal(err)
++	}
++	smc := steerSMContext("10.0.0.2")
++	smc.AMBRQerMap[edge.uuid] = ambr.QERID
++	pcc := NewDataPath()
++	pcc.Activated = true
++	pcc.FirstDPNode = steerNode(t, edge, ambr)
++	smc.Tunnel.DataPathPool[2] = pcc
++
++	pcc.DeactivateTunnelAndPDR(smc)
++	got, ok := edge.qerPool.Load(smc.AMBRQerMap[edge.uuid])
++	if !ok || got.(*QER) != ambr {
++		t.Fatalf("session AMBR QER %d freed by the deactivation of one path: a re-activated path would get no QER (QFI 0)", ambr.QERID)
++	}
++	smc.ReleaseSessionQERs([]*UPF{edge, edge})
++	if _, ok := edge.qerPool.Load(ambr.QERID); ok {
++		t.Fatalf("session AMBR QER %d not freed at session release", ambr.QERID)
++	}
++	if _, ok := smc.AMBRQerMap[edge.uuid]; ok {
++		t.Fatal("AMBRQerMap entry left after session release")
++	}
++}
++
++// A non-session-level QER shared by two activated paths on the same UPF is kept until its last user goes away.
++func TestSteerSharedQerKeptWhileAnotherPathIsActive(t *testing.T) {
++	upf := steerUPF(t, "10.0.0.1")
++	shared, err := upf.AddQER()
++	if err != nil {
++		t.Fatal(err)
++	}
++	smc := steerSMContext("10.0.0.1")
++	def := NewDataPath()
++	def.IsDefaultPath, def.Activated = true, true
++	def.FirstDPNode = steerNode(t, upf, shared)
++	pcc := NewDataPath()
++	pcc.Activated = true
++	pcc.FirstDPNode = steerNode(t, upf, shared)
++	smc.Tunnel.DataPathPool[1], smc.Tunnel.DataPathPool[2] = def, pcc
++
++	pcc.DeactivateTunnelAndPDR(smc)
++	if _, ok := upf.qerPool.Load(shared.QERID); !ok {
++		t.Fatalf("QER %d freed while the default path is still activated", shared.QERID)
++	}
++	def.DeactivateTunnelAndPDR(smc)
++	if _, ok := upf.qerPool.Load(shared.QERID); ok {
++		t.Fatalf("QER %d not freed after its last path was deactivated", shared.QERID)
++	}
++}
+--- a/smf/internal/sbi/processor/datapath.go	2026-09-23 18:05:04.536413619 +0200
++++ b/smf/internal/sbi/processor/datapath.go	2026-10-22 00:21:21.465590124 +0200
+@@ -469,10 +469,12 @@
+ 	resChan := make(chan SendPfcpResult)
+ 
+ 	deletedPfcpNode := make(map[string]bool)
++	sessionUPFs := []*smf_context.UPF{} // steering-lab compat: session-level QERs are freed once, at release
+ 	for _, dataPath := range smContext.Tunnel.DataPathPool {
+ 		var targetNodes []*smf_context.DataPathNode
+ 		for node := dataPath.FirstDPNode; node != nil; node = node.Next() {
+ 			targetNodes = append(targetNodes, node)
++			sessionUPFs = append(sessionUPFs, node.UPF)
+ 		}
+ 		dataPath.DeactivateTunnelAndPDR(smContext)
+ 		for _, node := range targetNodes {
+@@ -488,6 +490,8 @@
+ 		}
+ 	}
+ 
++	smContext.ReleaseSessionQERs(sessionUPFs)
++
+ 	// collect all responses
+ 	resList := make([]SendPfcpResult, 0, len(deletedPfcpNode))
+ 	for i := 0; i < len(deletedPfcpNode); i++ {

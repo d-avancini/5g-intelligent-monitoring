@@ -1,0 +1,87 @@
+diff -ruN a/smf/internal/context/oam_usage_anchor_test.go b/smf/internal/context/oam_usage_anchor_test.go
+--- a/smf/internal/context/oam_usage_anchor_test.go	1970-01-01 01:00:00.000000000 +0100
++++ b/smf/internal/context/oam_usage_anchor_test.go	2026-10-28 01:33:20.387970459 +0100
+@@ -0,0 +1,50 @@
++package context
++
++import (
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/require"
++
++	"github.com/free5gc/pfcp/pfcpType"
++)
++
++// steering-lab compat (patches/steering/smf-oam-usage-anchor-urr.patch): a session served through an I-UPF has no
++// N3/N6 URR; its N6 anchors (the central PSA on the default path, an edge PSA on an AF-steered path) carry the post-QoS
++// N9/N6 URR. The OAM view must keep those reports (before the fix it kept none, so the free5GC UPF throughput of the
++// slice behind the I-UPF read as zero) and still count each packet once: the I-UPF's N3/N9 URRs and every pre-QoS URR
++// measure the same packets and are not recorded.
++func TestOAMUsageKeepsThePostQoSURROfEveryN6Anchor(t *testing.T) {
++	s := &SMContext{UrrIdMap: map[UrrType]uint32{
++		N3N6_MBQE_URR: 1, N3N6_MAQE_URR: 2, N9N6_MBQE_URR: 3, N9N6_MAQE_URR: 4, N3N9_MBQE_URR: 5, N3N9_MAQE_URR: 6,
++	}}
++	start := time.Unix(1793147300, 0)
++	report := func(upf string, urr uint32, ul, dl uint64) {
++		s.RecordOAMUsage(upf, &pfcpType.URRID{UrrIdValue: urr}, &pfcpType.URSEQN{UrseqnValue: 1},
++			&pfcpType.StartTime{StartTime: start}, &pfcpType.EndTime{EndTime: start.Add(10 * time.Second)},
++			&pfcpType.VolumeMeasurement{
++				Tovol: true, Ulvol: true, Dlvol: true,
++				TotalVolume: ul + dl, UplinkVolume: ul, DownlinkVolume: dl,
++			})
++	}
++
++	report("upf", 2, 1008, 1008) // one UPF: post-QoS N3/N6
++	report("upf", 1, 1008, 1008) // pre-QoS: not recorded
++	report("i-upf", 6, 3024, 3024)
++	report("i-upf", 5, 3024, 3024)
++	report("psa-central", 4, 1008, 1008)
++	report("psa-central", 3, 1008, 1008)
++	report("psa-edge1", 4, 2016, 2016)
++	report("psa-edge1", 4, 2016, 2016) // PFCP retransmission
++
++	require.Len(t, s.OAMUsageReports, 3)
++	var ul uint64
++	for i, r := range s.OAMUsageReports {
++		require.EqualValues(t, i+1, r.Index)
++		ul += r.UplinkVolume
++	}
++	require.Equal(t, "upf", s.OAMUsageReports[0].UPF)
++	require.Equal(t, []string{"psa-central", "psa-edge1"}, []string{s.OAMUsageReports[1].UPF, s.OAMUsageReports[2].UPF})
++	require.EqualValues(t, 4, s.OAMUsageReports[2].URRID)
++	require.EqualValues(t, 1008+1008+2016, ul) // the I-UPF's 3024 B are the same packets as the two PSAs'
++}
+diff -ruN a/smf/internal/context/oam_usage.go b/smf/internal/context/oam_usage.go
+--- a/smf/internal/context/oam_usage.go	2026-10-28 01:33:20.387152148 +0100
++++ b/smf/internal/context/oam_usage.go	2026-10-28 01:33:20.387952904 +0100
+@@ -18,11 +18,13 @@
+ }
+ 
+ // RecordOAMUsage is called with the session SMLock held, like HandleReports.
+-// Select just the post-QoS N3/N6 URR in the supported single-UPF topology.
++// Select just the post-QoS URR of the N6 anchor: N3/N6 when one UPF serves the session; N9/N6 at the PSA when the session
++// crosses an I-UPF (steering-lab compat, patches/steering/smf-oam-usage-anchor-urr.patch: the default path to the central
++// UPF and an AF-steered path to an edge PSA each report their own packets). The I-UPF's N3/N9 URRs measure the same
++// packets and are not recorded, so each packet is counted once on paths of at most two UPFs (the lab topology).
+ func (s *SMContext) RecordOAMUsage(upf string, id *pfcpType.URRID, seq *pfcpType.URSEQN,
+ 	start *pfcpType.StartTime, end *pfcpType.EndTime, volume *pfcpType.VolumeMeasurement) {
+-	selected, ok := s.UrrIdMap[N3N6_MAQE_URR]
+-	if !ok || id == nil || id.UrrIdValue != selected || seq == nil || start == nil || end == nil || volume == nil {
++	if id == nil || !s.isN6AnchorPostQoSURR(id.UrrIdValue) || seq == nil || start == nil || end == nil || volume == nil {
+ 		return
+ 	}
+ 	if !volume.Ulvol || !volume.Dlvol || !volume.Tovol || start.StartTime.IsZero() || end.EndTime.Before(start.StartTime) {
+@@ -45,3 +47,12 @@
+ 		s.OAMUsageReports = append(s.OAMUsageReports, sample)
+ 	}
+ }
++
++func (s *SMContext) isN6AnchorPostQoSURR(urrID uint32) bool {
++	for _, t := range []UrrType{N3N6_MAQE_URR, N9N6_MAQE_URR} {
++		if selected, ok := s.UrrIdMap[t]; ok && selected == urrID {
++			return true
++		}
++	}
++	return false
++}

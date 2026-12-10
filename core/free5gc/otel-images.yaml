@@ -1,0 +1,29 @@
+# Image overlay of the free5GC release: the OpenTelemetry-instrumented NF images of the local registry, applied by
+# scripts/start.sh on top of core/free5gc/values.yaml. The images are built by scripts/build/ (see scripts/README.md):
+#   AMF  -otel5        tracing + metrics computed at scrape time from the contexts really held (active PDU sessions,
+#                      ue_gmm_state_count)
+#   AUSF, UDM, UDR     -otel2: every span carries core=free5gc (otelbootstrap honours OTEL_RESOURCE_ATTRIBUTES)
+#   SMF  -otel2-steer5 tracing + the traffic-steering patches of steering/patches/ (application-only PCC rules, session
+#                      QERs freed only at release, OAM usage reports also from the PSA behind the I-UPF, an SM policy
+#                      update no longer leaves the context ModificationPending)
+#   PCF  -otel2-steer1 tracing + steering/patches/pcf-binding-newest-policy.patch (an AF session is bound to the most
+#                      recent SM policy association)
+# Without this file the release uses the images of core/free5gc/values.yaml.
+free5gc-amf:
+  amf:
+    image: {name: localhost:5000/free5gc/amf, tag: v4.2.3-metricsfix-otel5, pullPolicy: IfNotPresent}
+free5gc-smf:
+  smf:
+    image: {name: localhost:5000/free5gc/smf, tag: v4.2.3-nwdaf-oam-otel2-steer5, pullPolicy: IfNotPresent}
+free5gc-ausf:
+  ausf:
+    image: {name: localhost:5000/free5gc/ausf, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
+free5gc-udm:
+  udm:
+    image: {name: localhost:5000/free5gc/udm, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
+free5gc-udr:
+  udr:
+    image: {name: localhost:5000/free5gc/udr, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
+free5gc-pcf:
+  pcf:
+    image: {name: localhost:5000/free5gc/pcf, tag: v4.2.3-otel2-steer1, pullPolicy: IfNotPresent}

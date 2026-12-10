@@ -1,0 +1,14 @@
+cluster-cidr: 10.240.0.0/16
+service-cidr: 10.241.0.0/16
+cluster-dns: 10.241.0.10
+flannel-backend: vxlan
+bind-address: 0.0.0.0
+write-kubeconfig-mode: "0600"
+disable:
+  - traefik
+  - servicelb
+node-label:
+  - "5g-upf=true"
+kubelet-arg:
+  - "fail-swap-on=false"
+  - "allowed-unsafe-sysctls=net.ipv4.ip_forward"
