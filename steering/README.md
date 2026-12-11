@@ -9,8 +9,8 @@ Steering acts on the free5GC core (namespace `free5gc`, gNB and UEs in namespace
 | File | Purpose |
 |---|---|
 | `catalog.yaml` | the catalogue: AF identity, scope `slice-1`, application servers, paths and DNAIs, topology of the additional UPFs and N6 links, RTT criterion, images |
-| `controller/` | `steering-controller`, the only component that calls the NEF (image `localhost:5000/lab/steering-controller:2.0.9`) |
-| `lab/` | `steering-lab`: the test data network `lab-dn` with per-branch taps, the RTT probe next to each UE and the fault injector (image `localhost:5000/lab/steering-lab:1.4.0`) |
+| `controller/` | `steering-controller`, the only component that calls the NEF (image `ghcr.io/d-avancini/5g-intelligent-monitoring/steering-controller:2.0.9`) |
+| `lab/` | `steering-lab`: the test data network `lab-dn` with per-branch taps, the RTT probe next to each UE and the fault injector (image `ghcr.io/d-avancini/5g-intelligent-monitoring/steering-lab:1.4.0`) |
 | `patches/` | the patches of the free5GC NEF, PCF, SMF and UPF needed by the steering |
 | `steering-fault.py` | operator runner of the fault injector |
 
@@ -73,11 +73,11 @@ flowchart LR
 
 | NF | Image | Patches of `steering/patches/` |
 |---|---|---|
-| NEF | `localhost:5000/free5gc/nef:v4.2.3-steer4` | `nef-forward-gpsi.patch` (the GPSI reaches the PCF), `nef-context-lock-order.patch` (no deadlock between an AF request and an SMF notification), `nef-subscription-consistency.patch` (a `PUT` keeps the `self` link; a `DELETE` whose PCF app session no longer exists removes the subscription instead of answering 404 forever), `nef-af-create-race.patch` (concurrent first requests of an unknown AF share one AF, so no subscription is lost) |
-| PCF | `localhost:5000/free5gc/pcf:v4.2.3-otel2-steer1` | `pcf-binding-newest-policy.patch` (the AF session binds to the most recent SM policy association, not to one left over by an SMF restart) |
-| SMF | `localhost:5000/free5gc/smf:v4.2.3-nwdaf-oam-otel2-steer5` | `smf-appid-pcc-flow-level.patch` (application-only PCC rules), `smf-shared-qer-release.patch` (session QERs are freed only at release), `smf-oam-usage-anchor-urr.patch` (the OAM view of the usage reports also keeps the post-QoS N9/N6 URR of the PSA behind the I-UPF), `smf-policy-update-state.patch` (an SM policy update notification gives the context back its previous state instead of leaving it in `ModificationPending`) |
-| I-UPF, PSA-EDGE1, PSA-EDGE2 | `localhost:5000/free5gc/upf:v4.2.3-nwdaf-urr-units-steer1` | `upf-n9-downlink-ue-addr.patch` (N9 downlink with gtp5g 0.9.5), on top of `upf-urr-units.patch` |
-| central UPF | `localhost:5000/free5gc/upf:v4.2.3-nwdaf-urr-units` | `upf-urr-units.patch` |
+| NEF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-nef:v4.2.3-steer4` | `nef-forward-gpsi.patch` (the GPSI reaches the PCF), `nef-context-lock-order.patch` (no deadlock between an AF request and an SMF notification), `nef-subscription-consistency.patch` (a `PUT` keeps the `self` link; a `DELETE` whose PCF app session no longer exists removes the subscription instead of answering 404 forever), `nef-af-create-race.patch` (concurrent first requests of an unknown AF share one AF, so no subscription is lost) |
+| PCF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-pcf:v4.2.3-otel2-steer1` | `pcf-binding-newest-policy.patch` (the AF session binds to the most recent SM policy association, not to one left over by an SMF restart) |
+| SMF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-smf:v4.2.3-nwdaf-oam-otel2-steer5` | `smf-appid-pcc-flow-level.patch` (application-only PCC rules), `smf-shared-qer-release.patch` (session QERs are freed only at release), `smf-oam-usage-anchor-urr.patch` (the OAM view of the usage reports also keeps the post-QoS N9/N6 URR of the PSA behind the I-UPF), `smf-policy-update-state.patch` (an SM policy update notification gives the context back its previous state instead of leaving it in `ModificationPending`) |
+| I-UPF, PSA-EDGE1, PSA-EDGE2 | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-upf:v4.2.3-nwdaf-urr-units-steer1` | `upf-n9-downlink-ue-addr.patch` (N9 downlink with gtp5g 0.9.5), on top of `upf-urr-units.patch` |
+| central UPF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-upf:v4.2.3-nwdaf-urr-units` | `upf-urr-units.patch` |
 
 Every patch has a Go test that fails without it. Build:
 

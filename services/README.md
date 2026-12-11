@@ -6,11 +6,11 @@ This folder holds the services that turn the telemetry of the two cores into ans
 
 | Folder | Image | Role |
 |---|---|---|
-| `analytics-service/` | `localhost:5000/lab/analytics-service:2.10.3` | semantic layer, anomaly detection, incidents and playbooks, event journal, observation contract, steering measurements |
+| `analytics-service/` | `ghcr.io/d-avancini/5g-intelligent-monitoring/analytics-service:2.10.3` | semantic layer, anomaly detection, incidents and playbooks, event journal, observation contract, steering measurements |
 | `analytics-service/calibration/` | — | baseline collection and rule generation for the anomaly detection |
-| `mcp-server/` | `localhost:5000/lab/mcp-server:1.5.1` | MCP tools and resources over `analytics-service`, and the steering tools |
-| `llm-agent/` | `localhost:5000/lab/llm-agent:1.9.7` | agent, web interface (`ui/`), automatic event analyses, response policy (`response-policy.md`) |
-| `core-agnostic-consumer/` | `localhost:5000/lab/core-agnostic-consumer:1.1.0` | command-line consumer of the observation contract, run on demand |
+| `mcp-server/` | `ghcr.io/d-avancini/5g-intelligent-monitoring/mcp-server:1.5.1` | MCP tools and resources over `analytics-service`, and the steering tools |
+| `llm-agent/` | `ghcr.io/d-avancini/5g-intelligent-monitoring/llm-agent:1.9.7` | agent, web interface (`ui/`), automatic event analyses, response policy (`response-policy.md`) |
+| `core-agnostic-consumer/` | `ghcr.io/d-avancini/5g-intelligent-monitoring/core-agnostic-consumer:1.1.0` | command-line consumer of the observation contract, run on demand |
 
 All services run in the namespace `observability`. They are rendered by `scripts/render/render-analytics-service.py`, `render-mcp-server.py`, `render-agent-response-policy.py` and `render-llm-agent.py`, and applied by `scripts/start.sh`.
 
@@ -153,7 +153,7 @@ A rule with fewer than 20 real samples is written with `calibration_status: unca
 ./services/analytics-service/calibration/collect-anomaly-baseline.sh          # about one hour
 python3 services/analytics-service/calibration/collect-anomaly-baseline-nwdaf.py   # 15 minutes, both cores
 python3 services/analytics-service/calibration/generate-anomaly-rules.py --k 3.0   # writes services/analytics-service/config/anomaly-rules.yaml
-python3 scripts/render/render-analytics-service.py localhost:5000/lab/analytics-service:2.10.3
+python3 scripts/render/render-analytics-service.py ghcr.io/d-avancini/5g-intelligent-monitoring/analytics-service:2.10.3
 ./scripts/kubectl.sh apply -f manifests/analytics-service.json
 ./scripts/kubectl.sh -n observability rollout restart deployment/analytics-service
 ```
@@ -170,7 +170,7 @@ The collector polls every 20 seconds through the API server proxy and runs four 
 
 ```bash
 ./scripts/kubectl.sh -n observability port-forward svc/analytics-service 18080:8080 &
-C="docker run --rm --network host localhost:5000/lab/core-agnostic-consumer:1.1.0 --base-url http://127.0.0.1:18080"
+C="docker run --rm --network host ghcr.io/d-avancini/5g-intelligent-monitoring/core-agnostic-consumer:1.1.0 --base-url http://127.0.0.1:18080"
 for core in free5gc oai; do $C --core $core --window 15m nf-health --nf upf; done
 $C --core oai capabilities
 $C --core free5gc --window 15m nf-kpis --nf amf --format json
@@ -364,7 +364,7 @@ Each service has a build script that refuses `latest`, tags already in the regis
 ./scripts/build/build-core-agnostic-consumer.sh 1.1.0
 ```
 
-`scripts/start.sh` deploys the images named by `ANALYTICS_IMAGE`, `MCP_IMAGE` and `LLM_AGENT_IMAGE` (defaults: the tags above). To roll out or roll back one service, render it with a complete image reference and apply it, for example `python3 scripts/render/render-mcp-server.py localhost:5000/lab/mcp-server:<tag>` and `./scripts/kubectl.sh apply -f manifests/mcp-server.json`. The incident store schema is versioned: an `analytics-service` image older than the event journal refuses a database with a newer schema.
+`scripts/start.sh` deploys the images named by `ANALYTICS_IMAGE`, `MCP_IMAGE` and `LLM_AGENT_IMAGE` (defaults: the tags above). To roll out or roll back one service, render it with a complete image reference and apply it, for example `python3 scripts/render/render-mcp-server.py ghcr.io/d-avancini/5g-intelligent-monitoring/mcp-server:<tag>` and `./scripts/kubectl.sh apply -f manifests/mcp-server.json`. The incident store schema is versioned: an `analytics-service` image older than the event journal refuses a database with a newer schema.
 
 ## Troubleshooting
 

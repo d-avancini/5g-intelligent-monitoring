@@ -10,7 +10,7 @@ import json, os, sys
 from pathlib import Path
 R = Path(__file__).resolve().parents[2]
 NS = 'observability'
-IMAGE = sys.argv[1] if len(sys.argv) > 1 else 'localhost:5000/lab/analytics-service:2.10.3'
+IMAGE = sys.argv[1] if len(sys.argv) > 1 else 'ghcr.io/d-avancini/5g-intelligent-monitoring/analytics-service:2.10.3'
 ANOMALY_RULES_PATH = R / 'services/analytics-service/config/anomaly-rules.yaml'
 ANOMALY_RULES_MOUNT = '/etc/analytics-service/anomaly-rules.yaml'
 # Versioned operational playbooks (own ConfigMap, read-only) and the persistent incident

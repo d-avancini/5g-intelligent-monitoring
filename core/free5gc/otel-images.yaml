@@ -11,19 +11,19 @@
 # Without this file the release uses the images of core/free5gc/values.yaml.
 free5gc-amf:
   amf:
-    image: {name: localhost:5000/free5gc/amf, tag: v4.2.3-metricsfix-otel5, pullPolicy: IfNotPresent}
+    image: {name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-amf, tag: v4.2.3-metricsfix-otel5, pullPolicy: IfNotPresent}
 free5gc-smf:
   smf:
-    image: {name: localhost:5000/free5gc/smf, tag: v4.2.3-nwdaf-oam-otel2-steer5, pullPolicy: IfNotPresent}
+    image: {name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-smf, tag: v4.2.3-nwdaf-oam-otel2-steer5, pullPolicy: IfNotPresent}
 free5gc-ausf:
   ausf:
-    image: {name: localhost:5000/free5gc/ausf, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
+    image: {name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-ausf, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
 free5gc-udm:
   udm:
-    image: {name: localhost:5000/free5gc/udm, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
+    image: {name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-udm, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
 free5gc-udr:
   udr:
-    image: {name: localhost:5000/free5gc/udr, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
+    image: {name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-udr, tag: v4.2.3-otel2, pullPolicy: IfNotPresent}
 free5gc-pcf:
   pcf:
-    image: {name: localhost:5000/free5gc/pcf, tag: v4.2.3-otel2-steer1, pullPolicy: IfNotPresent}
+    image: {name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-pcf, tag: v4.2.3-otel2-steer1, pullPolicy: IfNotPresent}

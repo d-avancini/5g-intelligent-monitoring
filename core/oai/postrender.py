@@ -39,22 +39,22 @@ for d in docs:
         for c in d['spec']['template']['spec']['containers']:
             if c['name'] == 'tcpdump':
                 # 1.1.0 adds a read-only GET /metrics (aggregate UL/DL bytes, observability/README.md);
-                # /counters (used by the NWDAF usage bridge) is unchanged. Versioned tag, local registry.
-                c['image'] = 'localhost:5000/lab/oai-upf-usage:1.1.0'
+                # /counters (used by the NWDAF usage bridge) is unchanged. Versioned tag, published on GHCR.
+                c['image'] = 'ghcr.io/d-avancini/5g-intelligent-monitoring/oai-upf-usage:1.1.0'
                 c['imagePullPolicy'] = 'IfNotPresent'
                 c.pop('command', None)
                 c['ports'] = [{'containerPort': 9999}]
                 c['readinessProbe'] = {'httpGet': {'path': '/metrics', 'port': 9999}, 'initialDelaySeconds': 5, 'periodSeconds': 5}
 
 # OpenTelemetry tracing (observability/README.md): NFs running one of the instrumented images
-# localhost:5000/oai/<nf>:v2.2.1-otelN get the OTEL_* environment read by liboai_otel.so. Same
+# ghcr.io/d-avancini/5g-intelligent-monitoring/oai-<nf>:v2.2.1-otelN get the OTEL_* environment read by liboai_otel.so. Same
 # alloy-traces Service (OTLP/HTTP) and Tempo backend as the free5GC traces; core=oai marks the core.
 OTEL_ENDPOINT = 'http://alloy-traces.observability.svc.cluster.local:4318'
 for d in docs:
     if d.get('kind') != 'Deployment':
         continue
     for c in d['spec']['template']['spec']['containers']:
-        m = re.match(r'^localhost:5000/oai/(\w+):v[0-9.]+-otel\d+$', c.get('image', ''))
+        m = re.match(r'^ghcr\.io/d-avancini/5g-intelligent-monitoring/oai-(\w+):v[0-9.]+-otel\d+$', c.get('image', ''))
         if not m or c['name'] != m.group(1):
             continue
         otel = {

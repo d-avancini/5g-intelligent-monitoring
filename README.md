@@ -36,17 +36,17 @@ flowchart LR
 
 ## Requirements
 
-- **Host**: one x86_64 (amd64) Linux machine; the images are built for `linux/amd64` only. Reference: 8 CPUs, 32 GB of RAM, Ubuntu with a 7.0 kernel. Plan for about 100 GB of free disk for the images, the build trees and the persistent volumes.
+- **Host**: one x86_64 (amd64) Linux machine; the images are published for `linux/amd64` only. Reference: 8 CPUs, 32 GB of RAM, Ubuntu with a 7.0 kernel. Plan for about 100 GB of free disk for the images, the build trees and the persistent volumes.
 - **Kernel module `gtp5g` 0.9.5**, used by the free5GC UPFs, built for the running kernel with the compatibility patches of this repository ([setup/](setup/README.md#gtp5g-kernel-module)). It must be rebuilt after every kernel update. Kernel headers and `sudo` are needed.
 - **k3s** `v1.36.4+k3s1`, installed by [setup/install-k3s.sh](setup/install-k3s.sh).
-- **Docker** on the host, for the local registry `localhost:5000` and for all image builds (Go and C++ code is compiled inside containers).
+- **Docker** on the host, for the smoke test and the deterministic consumer, and to rebuild the images (Go and C++ code is compiled inside containers).
 - **Tools**: `git`, `patch`, `curl`, `make`, Helm 3 on the `PATH`, Python 3 with PyYAML.
-- **Network access** to GitHub, gitlab.eurecom.fr, Docker Hub, the Go module proxy and PyPI during the builds.
+- **Network access** to `ghcr.io` and Docker Hub to pull the images; to rebuild them, also to GitHub, gitlab.eurecom.fr, the Go module proxy and PyPI.
 - **A key of an LLM provider** (an OpenAI-compatible endpoint or Anthropic) for the agent. The key is stored only in a Kubernetes Secret; without it the platform runs and the agent answers `503 model_not_configured`.
 
 ## Installation
 
-The images of the platform are not published: they are built on the host and pushed to the local registry `lab-registry` (`localhost:5000`), from which k3s pulls them. Images of upstream projects (MongoDB, Kong, UERANSIM, OAI CN5G, the Grafana stack) are pulled from Docker Hub and other public registries, pinned by tag or digest.
+The images of the platform are published on the GitHub Container Registry (`ghcr.io/d-avancini/5g-intelligent-monitoring/<name>:<tag>`) and pulled by k3s when missing: nothing has to be built to run the platform. Images of upstream projects (MongoDB, Kong, UERANSIM, OAI CN5G, the Grafana stack) are pulled from Docker Hub and other public registries, pinned by tag or digest.
 
 ```bash
 # 1. Host and cluster (once)
@@ -57,7 +57,7 @@ sudo ./setup/fix-k3s-dns.sh               # only if pods cannot resolve external
 sudo make -C build/gtp5g/$(uname -r)/gtp5g-v0.9.5 install
 ./setup/fetch-charts.sh                   # free5GC and OAI Helm charts into charts/
 
-# 2. Images (see "Building the images" below)
+# 2. Images: nothing to do, they are pulled from GHCR (to change one, see "Building the images")
 
 # 3. Secrets and start
 LLM_API_KEY_FILE=<file holding only the key> ./scripts/create-secrets.sh
@@ -67,6 +67,8 @@ export LLM_PROVIDER=openai-compatible LLM_MODEL=<model> LLM_BASE_URL=https://api
 ```
 
 ### Building the images
+
+Needed only to change an image. Every script pushes to the local registry `localhost:5000`; publish the result with `scripts/build/push-images.sh` (`GHCR_OWNER` selects the owner) and update the image reference in the repository.
 
 Run the build scripts in this order: the AMF and SMF images are built on top of the base images of the first step. Every script pushes to `localhost:5000` and starts the registry container on first use; `PUSH=0` builds without pushing. The tags below are the ones the manifests reference. Indicative times on the reference host with a warm Docker cache are given in brackets; the first build of each toolchain image takes longer.
 
@@ -116,7 +118,7 @@ The agent is configured with environment variables read by `scripts/start.sh` (t
 All Kubernetes commands go through `./scripts/kubectl.sh`, which uses the kubeconfig of the repository.
 
 - **Web interface of the agent.** The Service `llm-agent` is ClusterIP only. On the host run `./scripts/kubectl.sh -n observability port-forward service/llm-agent 18083:8080 --address 127.0.0.1` and open `http://127.0.0.1:18083/ui`; from another computer, add an SSH tunnel (`ssh -N -L 28083:127.0.0.1:18083 <user>@<host>`, then `http://127.0.0.1:28083/ui`). Questions are asked in English, for example *"What is the state of the AMF on free5GC in the last 15 minutes?"* ([services/](services/README.md#web-interface)).
-- **Deterministic consumer.** The same command on both cores, without LLM: `./scripts/kubectl.sh -n observability port-forward svc/analytics-service 18080:8080`, then `docker run --rm --network host localhost:5000/lab/core-agnostic-consumer:1.1.0 --base-url http://127.0.0.1:18080 --core oai overview` ([services/](services/README.md#deterministic-consumer)).
+- **Deterministic consumer.** The same command on both cores, without LLM: `./scripts/kubectl.sh -n observability port-forward svc/analytics-service 18080:8080`, then `docker run --rm --network host ghcr.io/d-avancini/5g-intelligent-monitoring/core-agnostic-consumer:1.1.0 --base-url http://127.0.0.1:18080 --core oai overview` ([services/](services/README.md#deterministic-consumer)).
 - **Traffic steering.** In the chat: *"For the UEs of slice 1, route traffic to application server 10.10.10.10 through DNAI edge-1. If the latency exceeds 30 ms, evaluate switching to DNAI edge-2."*; then *"What is the state of the traffic steering for slice 1?"* and *"Stop the traffic steering for slice 1"* ([steering/](steering/README.md)).
 - **Grafana.** `http://<node address>:30301` (Service `monitoring-grafana`, NodePort), user `admin`, password generated by the chart in the Secret `monitoring-grafana` ([observability/](observability/README.md#grafana)).
 - **Stop and start.** `./scripts/stop.sh` pauses every workload (persistent volumes are kept) and `./scripts/start.sh` resumes from the saved state ([scripts/](scripts/README.md)).

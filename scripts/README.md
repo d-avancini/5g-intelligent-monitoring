@@ -57,9 +57,9 @@ LLM_PROVIDER=openai-compatible LLM_MODEL=<model> LLM_BASE_URL=https://api.openai
 | OAI | `oai5gc`, `ran-oai` | `.state/oai5gc/stopped-workloads.json` |
 | OAI NWDAF | `nwdaf-oai` | `.state/nwdaf-oai/stopped-workloads.json` |
 
-Requirements: Helm 3 on the `PATH` (or `HELM=<path>`), Python 3 with PyYAML, the charts fetched by `setup/fetch-charts.sh`, the images in the local registry ([Images](#images)), the Secrets of `create-secrets.sh`. The model of the agent is chosen with `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL` and the other `LLM_*` variables ([README.md](../README.md#model-provider)); they are required whenever the free5GC group is installed, because the agent manifest is applied with it. `MCP_IMAGE`, `LLM_AGENT_IMAGE`, `STEERING_CONTROLLER_IMAGE` and `ANALYTICS_IMAGE` select another build of the platform services.
+Requirements: Helm 3 on the `PATH` (or `HELM=<path>`), Python 3 with PyYAML, the charts fetched by `setup/fetch-charts.sh`, the images, pulled from GHCR ([Images](#images)), the Secrets of `create-secrets.sh`. The model of the agent is chosen with `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL` and the other `LLM_*` variables ([README.md](../README.md#model-provider)); they are required whenever the free5GC group is installed, because the agent manifest is applied with it. `MCP_IMAGE`, `LLM_AGENT_IMAGE`, `STEERING_CONTROLLER_IMAGE` and `ANALYTICS_IMAGE` select another build of the platform services.
 
-Every manifest is first rendered into `manifests/` (git-ignored), then `docker start lab-registry` makes sure the local registry runs. Installation order:
+Every manifest is first rendered into `manifests/` (git-ignored), then `docker start lab-registry` starts the local registry of the build scripts, if it exists (the platform pulls its images from GHCR). Installation order:
 
 1. **free5GC group**: namespaces and MongoDB; Helm release `free5gc` with `core/free5gc/values.yaml`, the overlay `core/free5gc/otel-images.yaml` and the post-renderer `core/free5gc/postrender.py`; wait for the NRF; the steering UPFs `upf-iupf`, `upf-edge1`, `upf-edge2` one at a time, then `lab-dn` and `free5gc-nef`; when the run has created or replaced a pod of `free5gc`, an ordered restart of `ausf udm udr nssf pcf chf smf amf` so that every NF registers with the NRF; subscriber provisioning; the RAN, with a restart of the gNB and the UEs after that NF restart; the free5GC NWDAF pipeline; Helm releases `monitoring`, `loki` and `alloy` (charts of `observability/charts/`); the ServiceMonitors; Tempo and `alloy-traces`; `analytics-service`.
 2. **OAI group**: namespaces; Helm release `oai5gc` with `core/oai/values.yaml`, the overlay `core/oai/otel-images.yaml` and the post-renderer `core/oai/postrender.py`. When the run replaces a pod of any Deployment of `oai5gc`, the whole core is restarted in the order `oai5gc-mysql` → `oai-nrf` → `oai-udr` → `oai-udm` → `oai-ausf` → `oai-smf` → `oai-upf` → `oai-amf`, then the recovery order is applied: `oai-nwdaf-sbi`, then `gnb-oai`, then `ue001-oai`, deregistered right before its restart ([core/oai/README.md](../core/oai/README.md#recovery-after-an-amf-or-smf-restart)). The RAN is applied gNB first; a change of the RAN manifest or a replaced gNB also re-registers the UE in the same way.
@@ -191,7 +191,7 @@ To roll back one component, render it with an earlier image tag that is still in
 
 ## Images
 
-The images of the platform are not downloaded: whoever clones the repository builds them with the scripts of `build/`, which fetch the upstream sources at pinned commits, apply the patches of this repository and push the result to the local registry `localhost:5000`. The order, the tags and the indicative build times are in [README.md](../README.md#building-the-images).
+The images of the platform are published on the GitHub Container Registry (`ghcr.io/d-avancini/5g-intelligent-monitoring/<name>:<tag>`) and pulled by k3s when missing. The scripts of `build/` are needed only to change an image: they fetch the upstream sources at pinned commits, apply the patches of this repository and push the result to the local registry `localhost:5000`; `build/push-images.sh` publishes it on GHCR (owner set by `GHCR_OWNER`), after which the image reference in the repository can be updated. The order, the tags and the indicative build times are in [README.md](../README.md#building-the-images).
 
 | Script | Image |
 |---|---|
@@ -212,7 +212,7 @@ Common behaviour (`build/common.sh`): tags `latest` are refused; with `PUSH=1` (
 |---|---|---|
 | `start.sh` stops with "run setup/fetch-charts.sh" | the core charts are missing | `./setup/fetch-charts.sh` |
 | `start.sh` stops asking for `LLM_PROVIDER` and `LLM_MODEL` | the free5GC group is being installed and the agent needs its model | set the `LLM_*` variables ([README.md](../README.md#model-provider)) |
-| Pods in `ErrImagePull` or `ImagePullBackOff` for `localhost:5000/…` | the local registry is not running, or the image was not built | `docker start lab-registry`; build the image ([Images](#images)) |
+| Pods in `ErrImagePull` or `ImagePullBackOff` for `ghcr.io/…` | no network access to `ghcr.io`, or the image reference does not exist on GHCR | check the access to `ghcr.io` and the image name ([Images](#images)) |
 | NRF pod in `Init:0/1` (`wait-mongo`) after a resume | MongoDB not ready yet | the resume restores `mongodb` first; wait, or check the `mongodb-0` pod |
 | gNB and UEs do not re-establish sessions after a restart of AMF, SMF or UPF | NGAP association and PFCP sessions are lost | restart the gNB, then the UEs ([gNB and UEs](#gnb-and-ues)) |
 | `ue001-oai` `PS-ACTIVE` but ping at 100% loss | the UE was restarted without deregistration | the [OAI UE](#oai-ue) procedure |

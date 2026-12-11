@@ -15,7 +15,7 @@ SRC = ROOT / 'nwdaf/oai-nwdaf'
 # nwdaf/oai-nwdaf/build.sh (OAI-NWDAF 48ffc68 + local patch) into the local registry; Kong 3.9.3 is pinned by digest
 # (the build published as kong:latest in September 2026); mongo:7.0 is pinned to its patch release.
 NWDAF_REV = '48ffc68'
-IMAGES = {'oai-nwdaf-%s:latest' % c: 'localhost:5000/lab/oai-nwdaf-%s:%s' % (c, NWDAF_REV)
+IMAGES = {'oai-nwdaf-%s:latest' % c: 'ghcr.io/d-avancini/5g-intelligent-monitoring/oai-nwdaf-%s:%s' % (c, NWDAF_REV)
           for c in ('sbi', 'engine', 'engine-ads', 'nbi-analytics', 'nbi-events', 'nbi-ml')}
 IMAGES.update({'kong:latest': 'kong@sha256:2a8cf3b110cdaba1cb00adc665b8635ed1fc75c907f7a4298613c68e4976de0a',
                'mongo:7.0': 'mongo:7.0.40'})

@@ -8,7 +8,7 @@ and is mounted read-only at /app/config; apply manifests/llm-agent-response-poli
   LLM_PROVIDER=openai-compatible|anthropic LLM_MODEL=<model> [LLM_BASE_URL=<url>] \
   [LLM_MAX_TOKENS_PARAM=max_tokens|max_completion_tokens] [LLM_REASONING_EFFORT=none|low|...] [LLM_TEMPERATURE=0] \
   [LLM_EGRESS_CIDR=0.0.0.0/0] [LLM_EGRESS_PORT=443] [LLM_DNS_UPSTREAM=<ip>] [NODE_IP=<ip>] \
-  python3 scripts/render/render-llm-agent.py localhost:5000/lab/llm-agent:<tag>
+  python3 scripts/render/render-llm-agent.py ghcr.io/d-avancini/5g-intelligent-monitoring/llm-agent:<tag>
 
 Provider, model and base URL are non-secret and land in the ConfigMap; the API key is read ONLY from the
 Kubernetes Secret `llm-agent-provider` (key `api-key`), created by scripts/create-secrets.sh and never versioned or

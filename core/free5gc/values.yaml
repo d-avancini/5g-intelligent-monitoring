@@ -26,7 +26,7 @@ free5gc-smf:
 free5gc-upf:
   upf:
     image:
-      name: localhost:5000/free5gc/upf
+      name: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-upf
       tag: v4.2.3-nwdaf-urr-units
       pullPolicy: IfNotPresent
     nodeSelector:

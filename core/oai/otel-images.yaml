@@ -3,14 +3,14 @@
 # Helm installation of the release oai5gc. Without it the NFs run the upstream images
 # docker.io/oaisoftwarealliance/oai-<nf>:v2.2.1. The OTEL_* environment is added by core/oai/postrender.py.
 oai-nrf:
-  nfimage: {repository: localhost:5000/oai/nrf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
+  nfimage: {repository: ghcr.io/d-avancini/5g-intelligent-monitoring/oai-nrf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
 oai-udr:
-  nfimage: {repository: localhost:5000/oai/udr, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
+  nfimage: {repository: ghcr.io/d-avancini/5g-intelligent-monitoring/oai-udr, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
 oai-udm:
-  nfimage: {repository: localhost:5000/oai/udm, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
+  nfimage: {repository: ghcr.io/d-avancini/5g-intelligent-monitoring/oai-udm, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
 oai-ausf:
-  nfimage: {repository: localhost:5000/oai/ausf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
+  nfimage: {repository: ghcr.io/d-avancini/5g-intelligent-monitoring/oai-ausf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
 oai-smf:
-  nfimage: {repository: localhost:5000/oai/smf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
+  nfimage: {repository: ghcr.io/d-avancini/5g-intelligent-monitoring/oai-smf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
 oai-amf:
-  nfimage: {repository: localhost:5000/oai/amf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}
+  nfimage: {repository: ghcr.io/d-avancini/5g-intelligent-monitoring/oai-amf, version: v2.2.1-otel1, pullPolicy: IfNotPresent}

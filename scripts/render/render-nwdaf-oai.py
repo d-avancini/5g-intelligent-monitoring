@@ -46,7 +46,7 @@ PORT_FIX.update(NOTIFY_FIX)
 docs = render_nwdaf_core('nwdaf-oai', OAI_AMF, OAI_SMF, extra_replace=PORT_FIX)
 
 docs += render_exporter(
-    'nwdaf-oai', 'nwdaf-exporter-oai', 'localhost:5000/lab/nwdaf-exporter:1.0.0',
+    'nwdaf-oai', 'nwdaf-exporter-oai', 'ghcr.io/d-avancini/5g-intelligent-monitoring/nwdaf-exporter:1.0.0',
     {
         'NWDAF_URL': 'http://oai-nwdaf-nbi-gateway:8000',
         'UE_SUPIS': 'imsi-208930000000001',
@@ -76,7 +76,7 @@ docs += render_exporter(
 # the 19106 callback socket at all.
 
 docs += render_exporter(
-    'nwdaf-oai', 'nwdaf-adapter-oai', 'localhost:5000/lab/nwdaf-adapter:1.1.7',
+    'nwdaf-oai', 'nwdaf-adapter-oai', 'ghcr.io/d-avancini/5g-intelligent-monitoring/nwdaf-adapter:1.1.7',
     {
         'CORE_PROVIDER': 'oai',
         'CORE_ID': 'oai',

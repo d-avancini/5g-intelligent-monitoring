@@ -84,16 +84,16 @@ ue_simulators:
 
 images:
   # core UPF image + the N9 downlink compat change for gtp5g 0.9.5 (steering/patches/upf-n9-downlink-ue-addr.patch)
-  upf: localhost:5000/free5gc/upf:v4.2.3-nwdaf-urr-units-steer1
+  upf: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-upf:v4.2.3-nwdaf-urr-units-steer1
   # NEF v4.2.3 + steering/patches/nef-forward-gpsi.patch (the PCF binds the AF session to the right UE) +
   # nef-context-lock-order.patch (no deadlock between a subscription request and an SMF notification) +
   # nef-subscription-consistency.patch (a PUT keeps the self link; a DELETE of a gone app session removes the subscription) +
   # nef-af-create-race.patch (concurrent first subscriptions of an AF are all kept)
-  nef: localhost:5000/free5gc/nef:v4.2.3-steer4
+  nef: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-nef:v4.2.3-steer4
   # the core SMF image (nwdaf-oam + OpenTelemetry) + application-only PCC rules + session QERs freed only at release
   # + OAM usage reports of the PSA behind the I-UPF + an SM policy update gives the context back its state
-  smf: localhost:5000/free5gc/smf:v4.2.3-nwdaf-oam-otel2-steer5
+  smf: ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-smf:v4.2.3-nwdaf-oam-otel2-steer5
   # DN server with per-branch taps, UE RTT probe, lab fault injector
-  lab: localhost:5000/lab/steering-lab:1.4.0
+  lab: ghcr.io/d-avancini/5g-intelligent-monitoring/steering-lab:1.4.0
   # UE RTT probe sidecars: the same code base, on demand (they send only while the controller holds their lease)
-  probe: localhost:5000/lab/steering-lab:1.4.0
+  probe: ghcr.io/d-avancini/5g-intelligent-monitoring/steering-lab:1.4.0

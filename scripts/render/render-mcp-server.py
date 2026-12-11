@@ -3,7 +3,7 @@
 (services/README.md): ServiceAccount (no token, no RBAC), ConfigMap, Deployment, ClusterIP Service,
 ServiceMonitor, NetworkPolicy.
 
-  [STEERING_ENABLED=0] python3 scripts/render/render-mcp-server.py localhost:5000/lab/mcp-server:<tag>
+  [STEERING_ENABLED=0] python3 scripts/render/render-mcp-server.py ghcr.io/d-avancini/5g-intelligent-monitoring/mcp-server:<tag>
 
 The image must be a full reference (registry/repo:tag). No Secret is rendered: optional bearer
 authentication uses a Secret `mcp-server-auth` (key `token`) created by scripts/create-secrets.sh, never versioned.

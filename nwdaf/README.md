@@ -6,10 +6,10 @@ Each core feeds its own instance of the OAI Network Data Analytics Function (OAI
 
 | Folder | Content | Image |
 |---|---|---|
-| `adapter/` | core adapter: providers for free5GC and OAI, collectors of AMF, SMF and usage data | `localhost:5000/lab/nwdaf-adapter:1.1.7` |
-| `exporter/` | Prometheus exporter of the NWDAF analytics | `localhost:5000/lab/nwdaf-exporter:1.0.0` |
-| `oai-upf-usage/` | passive GTP-U usage capture, sidecar of the OAI UPF | `localhost:5000/lab/oai-upf-usage:1.1.0` |
-| `oai-nwdaf/` | the inputs of the OAI-NWDAF build and deployment: `build.sh`, `oai-nwdaf-sbi-local-fixes.patch`, the compose file `docker-compose-nwdaf-free5gc.yaml` and the Kong configuration `kong.yml` | `localhost:5000/lab/oai-nwdaf-<component>:48ffc68` |
+| `adapter/` | core adapter: providers for free5GC and OAI, collectors of AMF, SMF and usage data | `ghcr.io/d-avancini/5g-intelligent-monitoring/nwdaf-adapter:1.1.7` |
+| `exporter/` | Prometheus exporter of the NWDAF analytics | `ghcr.io/d-avancini/5g-intelligent-monitoring/nwdaf-exporter:1.0.0` |
+| `oai-upf-usage/` | passive GTP-U usage capture, sidecar of the OAI UPF | `ghcr.io/d-avancini/5g-intelligent-monitoring/oai-upf-usage:1.1.0` |
+| `oai-nwdaf/` | the inputs of the OAI-NWDAF build and deployment: `build.sh`, `oai-nwdaf-sbi-local-fixes.patch`, the compose file `docker-compose-nwdaf-free5gc.yaml` and the Kong configuration `kong.yml` | `ghcr.io/d-avancini/5g-intelligent-monitoring/oai-nwdaf-<component>:48ffc68` |
 
 ## Topology
 
@@ -126,7 +126,7 @@ Build: `./scripts/build/build-oai-upf-usage.sh [tag]` (default `1.1.0`).
 
 ## OAI-NWDAF images
 
-The six images `localhost:5000/lab/oai-nwdaf-{sbi,engine,engine-ads,nbi-analytics,nbi-events,nbi-ml}:48ffc68` are built from the upstream sources with a local patch that was never released upstream, so a plain upstream build is not equivalent:
+The six images `ghcr.io/d-avancini/5g-intelligent-monitoring/oai-nwdaf-{sbi,engine,engine-ads,nbi-analytics,nbi-events,nbi-ml}:48ffc68` are built from the upstream sources with a local patch that was never released upstream, so a plain upstream build is not equivalent:
 
 | Input | Content |
 |---|---|

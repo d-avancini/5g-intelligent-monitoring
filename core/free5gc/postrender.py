@@ -59,9 +59,9 @@ for d in docs:
   d['spec']['strategy']={'type':'Recreate'}
   for c in ps['containers']:
    # -steerN: OTel image + traffic-steering patches (steering/patches/), still an OTel-instrumented NF
-   m=re.match(r'^(localhost:5000/)?free5gc/(\w+):.*?(-otel\d+)?(?:-steer\d+)?$',c['image'])
+   m=re.match(r'^(ghcr\.io/d-avancini/5g-intelligent-monitoring/free5gc-|free5gc/)(\w+):.*?(-otel\d+)?(?:-steer\d+)?$',c['image'])
    if m:
-    # images of the local registry (localhost:5000) or of Docker Hub, pulled when missing
+    # images of GHCR (ghcr.io/d-avancini/5g-intelligent-monitoring) or of Docker Hub, pulled when missing
     c['imagePullPolicy']='IfNotPresent'
     if m.group(3):
      # OpenTelemetry-instrumented NF (see observability/README.md)

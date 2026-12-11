@@ -5,7 +5,7 @@ no RBAC), ConfigMap steering-controller-config, ConfigMap traffic-steering-catal
 also mounted by analytics-service), PVC (SQLite: controls, members, events, consumed authorisations, audit), Deployment,
 ClusterIP Service, NetworkPolicy.
 
-  [STEERING_ACTIONS_ENABLED=0] python3 scripts/render/render-steering-controller.py localhost:5000/lab/steering-controller:<tag>
+  [STEERING_ACTIONS_ENABLED=0] python3 scripts/render/render-steering-controller.py ghcr.io/d-avancini/5g-intelligent-monitoring/steering-controller:<tag>
 
 STEERING_ACTIONS_ENABLED defaults to 1: a chat request authorised by the llm-agent (grant.py) starts the control without
 any further step. 0 is the administrative switch-off: every start answers 409 actions_disabled, stop and status still work.

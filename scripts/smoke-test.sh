@@ -20,7 +20,7 @@
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 export SMOKE_ROOT="$ROOT"
-export CONSUMER_IMAGE="${CONSUMER_IMAGE:-localhost:5000/lab/core-agnostic-consumer:1.1.0}"
+export CONSUMER_IMAGE="${CONSUMER_IMAGE:-ghcr.io/d-avancini/5g-intelligent-monitoring/core-agnostic-consumer:1.1.0}"
 export SMOKE_QUESTION="${SMOKE_QUESTION:-How many UEs are registered and how many PDU sessions are active on the free5GC core over the last 15 minutes?}"
 exec python3 - "$@" <<'PY'
 import argparse

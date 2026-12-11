@@ -27,9 +27,9 @@ The OpenAirInterface 5G core runs in the namespace `oai5gc` with a separate UERA
 
 | Component | Image |
 |---|---|
-| AMF, SMF, AUSF, UDM, UDR, NRF | `localhost:5000/oai/<nf>:v2.2.1-otel1` (OpenTelemetry instrumentation) |
+| AMF, SMF, AUSF, UDM, UDR, NRF | `ghcr.io/d-avancini/5g-intelligent-monitoring/oai-<nf>:v2.2.1-otel1` (OpenTelemetry instrumentation) |
 | UPF | `oaisoftwarealliance/oai-upf:v2.2.1` (Docker Hub) |
-| UPF usage sidecar `oai-upf-usage` | `localhost:5000/lab/oai-upf-usage:1.1.0` ([nwdaf/README.md](../../nwdaf/README.md#oai-upf-usage)) |
+| UPF usage sidecar `oai-upf-usage` | `ghcr.io/d-avancini/5g-intelligent-monitoring/oai-upf-usage:1.1.0` ([nwdaf/README.md](../../nwdaf/README.md#oai-upf-usage)) |
 | Database | `mysql:9.6.0` (Deployment `oai5gc-mysql`, Service `mysql`, PVC `oai5gc-mysql` of 2 GiB) |
 
 All images use `imagePullPolicy: IfNotPresent`.

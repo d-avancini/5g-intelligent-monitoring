@@ -43,7 +43,7 @@ CORE_ENV = {'CORE_PROVIDER': 'free5gc', 'CORE_ID': 'free5gc'}
 # Adapter 1.1.7: METRICS_PORT serves the aggregate PFCP usage-report counters of the free5GC UPF (read-only
 # GET /metrics, scraped by the ServiceMonitor of scripts/render/render-oai-metrics.py).
 ADAPTER_METRICS_PORT = 9107
-workload('nwdaf-adapter', 'localhost:5000/lab/nwdaf-adapter:1.1.7', {'AMF_URL': 'http://' + FREE5GC_AMF + ':8000', 'SMF_URL': 'http://' + FREE5GC_SMF + ':8000', 'NWDAF_SBI_URL': 'http://oai-nwdaf-sbi:8080', 'UE_SUPIS': supis, 'POLL_INTERVAL': '15', 'SMF_STATE_FILE': '/data/smf-forwarded.json', 'REGISTRATION_REFRESH_SECONDS': '3600', 'METRICS_PORT': str(ADAPTER_METRICS_PORT), **CORE_ENV}, [ADAPTER_METRICS_PORT], True)
+workload('nwdaf-adapter', 'ghcr.io/d-avancini/5g-intelligent-monitoring/nwdaf-adapter:1.1.7', {'AMF_URL': 'http://' + FREE5GC_AMF + ':8000', 'SMF_URL': 'http://' + FREE5GC_SMF + ':8000', 'NWDAF_SBI_URL': 'http://oai-nwdaf-sbi:8080', 'UE_SUPIS': supis, 'POLL_INTERVAL': '15', 'SMF_STATE_FILE': '/data/smf-forwarded.json', 'REGISTRATION_REFRESH_SECONDS': '3600', 'METRICS_PORT': str(ADAPTER_METRICS_PORT), **CORE_ENV}, [ADAPTER_METRICS_PORT], True)
 # The adapter's only listening socket is the read-only metrics endpoint: no readiness gate on it (the polling loop is
 # the adapter's job), Service labelled declaratively so the ServiceMonitor can select it.
 for d in docs:
@@ -52,6 +52,6 @@ for d in docs:
     if d['kind'] == 'Service' and d['metadata']['name'] == 'nwdaf-adapter':
         d['metadata']['labels'] = {'app': 'nwdaf-adapter'}
 # Exporter 1.0.0: tolerates any 4xx from NBI-events' delete, not just 404 (nwdaf/exporter/events.py).
-workload('nwdaf-exporter', 'localhost:5000/lab/nwdaf-exporter:1.0.0', {'NWDAF_URL': 'http://oai-nwdaf-nbi-gateway:8000', 'UE_SUPIS': supis, 'POLL_INTERVAL': '15', 'WINDOW_HOURS': '24', 'ENABLE_ABNORMAL_BEHAVIOUR': 'true', **CORE_ENV}, [9105, 19106], True)
+workload('nwdaf-exporter', 'ghcr.io/d-avancini/5g-intelligent-monitoring/nwdaf-exporter:1.0.0', {'NWDAF_URL': 'http://oai-nwdaf-nbi-gateway:8000', 'UE_SUPIS': supis, 'POLL_INTERVAL': '15', 'WINDOW_HOURS': '24', 'ENABLE_ABNORMAL_BEHAVIOUR': 'true', **CORE_ENV}, [9105, 19106], True)
 docs = [d for d in docs if not (d['kind'] == 'Service' and not d['spec']['ports'])]
 (R / 'manifests/nwdaf.json').write_text(json.dumps({'apiVersion': 'v1', 'kind': 'List', 'items': docs}, indent=2))

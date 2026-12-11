@@ -37,16 +37,16 @@ The NRF is the NF registry (OAuth disabled). Every NF runs as a single replica.
 
 | NF | Image | Content |
 |---|---|---|
-| AMF | `localhost:5000/free5gc/amf:v4.2.3-metricsfix-otel5` | business metrics computed from the UE contexts (*metricsfix*) and OpenTelemetry tracing |
-| SMF | `localhost:5000/free5gc/smf:v4.2.3-nwdaf-oam-otel2-steer5` | OAM API for the NWDAF adapter (*nwdaf-oam*), tracing and the traffic steering patches |
-| AUSF, UDM, UDR | `localhost:5000/free5gc/<nf>:v4.2.3-otel2` | tracing |
-| PCF | `localhost:5000/free5gc/pcf:v4.2.3-otel2-steer1` | tracing and the traffic steering patch |
-| NEF | `localhost:5000/free5gc/nef:v4.2.3-steer4` | traffic steering patches |
-| central UPF | `localhost:5000/free5gc/upf:v4.2.3-nwdaf-urr-units` | usage reports with the measurement period in seconds (*nwdaf-urr-units*) |
-| I-UPF, PSA edge-1, PSA edge-2 | `localhost:5000/free5gc/upf:v4.2.3-nwdaf-urr-units-steer1` | the same change plus the N9 downlink fix for gtp5g |
+| AMF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-amf:v4.2.3-metricsfix-otel5` | business metrics computed from the UE contexts (*metricsfix*) and OpenTelemetry tracing |
+| SMF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-smf:v4.2.3-nwdaf-oam-otel2-steer5` | OAM API for the NWDAF adapter (*nwdaf-oam*), tracing and the traffic steering patches |
+| AUSF, UDM, UDR | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-<nf>:v4.2.3-otel2` | tracing |
+| PCF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-pcf:v4.2.3-otel2-steer1` | tracing and the traffic steering patch |
+| NEF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-nef:v4.2.3-steer4` | traffic steering patches |
+| central UPF | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-upf:v4.2.3-nwdaf-urr-units` | usage reports with the measurement period in seconds (*nwdaf-urr-units*) |
+| I-UPF, PSA edge-1, PSA edge-2 | `ghcr.io/d-avancini/5g-intelligent-monitoring/free5gc-upf:v4.2.3-nwdaf-urr-units-steer1` | the same change plus the N9 downlink fix for gtp5g |
 | NRF, NSSF, CHF, WebUI | `free5gc/<nf>:v4.2.3` | upstream, pulled from Docker Hub |
 
-All images use `imagePullPolicy: IfNotPresent`. The `localhost:5000/…` images are built from the upstream commits and the patches of this repository and pushed to the local registry `lab-registry`. The tracing changes are described in [observability/README.md](../../observability/README.md#distributed-tracing) and the steering patches in [steering/README.md](../../steering/README.md#core-images-and-patches).
+All images use `imagePullPolicy: IfNotPresent`. The `ghcr.io/d-avancini/5g-intelligent-monitoring/…` images are published on the GitHub Container Registry; they were built from the upstream commits and the patches of this repository, and can be rebuilt with the scripts of `scripts/build/`, which push to the local registry `localhost:5000`. The tracing changes are described in [observability/README.md](../../observability/README.md#distributed-tracing) and the steering patches in [steering/README.md](../../steering/README.md#core-images-and-patches).
 
 ### Upstream sources
 
@@ -128,7 +128,7 @@ PLMN 208/93, TAC 1. N2 uses the Service `free5gc-free5gc-amf-amf-n2`, N4 the UPF
 | `ran/gnb` | UERANSIM gNB (radio link UDP 4997), AMF `free5gc-free5gc-amf-amf-n2.free5gc.svc.cluster.local` | — |
 | `ran/ue001`, `ran/ue002`, `ran/ue003` | UERANSIM UEs, each with two PDU sessions (one per slice) | `imsi-208930000000001`, `imsi-208930000000002`, `imsi-208930000000003` |
 
-Each UE pod also runs the RTT probe sidecar `probe` (`localhost:5000/lab/steering-lab:1.4.0`, Service `ue00N-probe` on port 9110), which sends ICMP probes from `uesimtun0` only while the steering controller holds a probe lease ([steering/README.md](../../steering/README.md)).
+Each UE pod also runs the RTT probe sidecar `probe` (`ghcr.io/d-avancini/5g-intelligent-monitoring/steering-lab:1.4.0`, Service `ue00N-probe` on port 9110), which sends ICMP probes from `uesimtun0` only while the steering controller holds a probe lease ([steering/README.md](../../steering/README.md)).
 
 `provision-ues.py` provisions the subscribers (or reuses existing ones) through the WebUI API, using the keys of `core/ueransim/free5gc/ueNNN.yaml` and the template `subscriber-template.json`. `scripts/start.sh` runs it against the cluster address of `webui-service`.
 

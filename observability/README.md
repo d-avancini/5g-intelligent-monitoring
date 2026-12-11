@@ -150,7 +150,7 @@ flowchart LR
 | Element | Configuration |
 |---|---|
 | free5GC AMF, SMF, AUSF, UDM, UDR, PCF | Go module `otelbootstrap`; images `…-otel2` (AMF `…-metricsfix-otel5`, SMF and PCF with the steering suffix) ([core/free5gc/README.md](../core/free5gc/README.md#instrumented-images)) |
-| OAI AMF, SMF, AUSF, UDM, UDR, NRF | C++ library `liboai_otel.so`; images `localhost:5000/oai/<nf>:v2.2.1-otel1` ([core/oai/README.md](../core/oai/README.md#distributed-tracing)) |
+| OAI AMF, SMF, AUSF, UDM, UDR, NRF | C++ library `liboai_otel.so`; images `ghcr.io/d-avancini/5g-intelligent-monitoring/oai-<nf>:v2.2.1-otel1` ([core/oai/README.md](../core/oai/README.md#distributed-tracing)) |
 | Not instrumented | free5GC NRF, NSSF, CHF, WebUI, UPFs; OAI UPF and MySQL; NWDAF; UERANSIM |
 | `alloy-traces` | Deployment, `grafana/alloy:v1.18.0`, configuration `alloy-traces.alloy`: batching, the `resource.core` transform (`free5gc-*` → `free5gc`, `oai-*` → `oai`) and the spanmetrics connector ([OAI metrics](#sbi-red-metrics-from-real-spans)) |
 | Tempo | StatefulSet `tempo`, `grafana/tempo:3.0.0`, single binary, configuration `tempo.yaml`, PVC `data-tempo-0` of 5 GiB, memory request 512 MiB and limit 3 GiB, `GOMEMLIMIT=2560MiB` |

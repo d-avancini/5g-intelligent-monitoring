@@ -28,10 +28,10 @@ RENDER="$ROOT/scripts/render"
 M="$ROOT/manifests"
 STATE="$ROOT/.state"
 # Images of the platform services (local registry, scripts/build/); override to deploy another build.
-MCP_IMAGE=${MCP_IMAGE:-localhost:5000/lab/mcp-server:1.5.1}
-LLM_AGENT_IMAGE=${LLM_AGENT_IMAGE:-localhost:5000/lab/llm-agent:1.9.7}
-STEERING_CONTROLLER_IMAGE=${STEERING_CONTROLLER_IMAGE:-localhost:5000/lab/steering-controller:2.0.9}
-ANALYTICS_IMAGE=${ANALYTICS_IMAGE:-localhost:5000/lab/analytics-service:2.10.3}
+MCP_IMAGE=${MCP_IMAGE:-ghcr.io/d-avancini/5g-intelligent-monitoring/mcp-server:1.5.1}
+LLM_AGENT_IMAGE=${LLM_AGENT_IMAGE:-ghcr.io/d-avancini/5g-intelligent-monitoring/llm-agent:1.9.7}
+STEERING_CONTROLLER_IMAGE=${STEERING_CONTROLLER_IMAGE:-ghcr.io/d-avancini/5g-intelligent-monitoring/steering-controller:2.0.9}
+ANALYTICS_IMAGE=${ANALYTICS_IMAGE:-ghcr.io/d-avancini/5g-intelligent-monitoring/analytics-service:2.10.3}
 FREE5GC_CHART="$ROOT/charts/free5gc-helm/charts/free5gc"
 OAI_CHART="$ROOT/charts/oai-cn5g-fed/ci-scripts/charts/oai-5g-basic"
 OAI_UE=ue001-oai
@@ -117,7 +117,7 @@ if [[ $resume_free5gc == 0 || -n ${LLM_PROVIDER:-} ]]; then python3 "$RENDER/ren
 python3 "$RENDER/render-steering-controller.py" "$STEERING_CONTROLLER_IMAGE" >/dev/null
 echo "manifests rendered in $M"
 
-# The local registry serves the localhost:5000/... images to the node.
+# Images are pulled from GHCR; the local registry is only used by the build scripts (scripts/build/), if present.
 docker start lab-registry >/dev/null 2>&1 || true
 
 # ---- 1. free5GC group -------------------------------------------------------------------------------------------
